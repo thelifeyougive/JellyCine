@@ -36,8 +36,8 @@ fun ActionButtonsSection(
                 .weight(1f)
                 .height(56.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = JellyBlue,
-                contentColor = Color.Black
+                containerColor = JellyTokens.PrimaryButtonFill,
+                contentColor = JellyTokens.PrimaryButtonText
             ),
             shape = RoundedCornerShape(16.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
@@ -79,12 +79,12 @@ private fun DownloadButton(
             onClick = if (!isDownloading) onClick else { {} },
             modifier = Modifier.fillMaxSize(),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = if (isDownloading) Color.Black.copy(alpha = 0.7f) else Color.Black,
+                contentColor = if (isDownloading) Color.White.copy(alpha = 0.7f) else Color.White,
                 containerColor = Color.Transparent
             ),
             border = BorderStroke(
                 2.dp, 
-                if (isDownloading) JellyBlue.copy(alpha = 0.7f) else JellyBlue.copy(alpha = 0.8f)
+                if (isDownloading) Color.White.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.8f)
             ),
             shape = RoundedCornerShape(16.dp),
             enabled = !isDownloading

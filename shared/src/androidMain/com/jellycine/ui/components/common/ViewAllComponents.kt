@@ -69,7 +69,7 @@ fun SortDropdown(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
-                focusedBorderColor = AppColors.Accent,
+                focusedBorderColor = Color.White,
                 unfocusedBorderColor = Color.White.copy(alpha = 0.3f)
             ),
             modifier = Modifier
@@ -176,7 +176,7 @@ private fun ViewModeButton(
             .size(40.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() },
-        color = if (isSelected) AppColors.Accent else Color.Transparent
+        color = if (isSelected) Color.White else Color.Transparent
     ) {
         Box(
             contentAlignment = Alignment.Center
@@ -184,7 +184,7 @@ private fun ViewModeButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.White,
+                tint = if (isSelected) Color.Black else Color.White,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -206,22 +206,24 @@ fun LoadMoreButton(
                 .fillMaxWidth()
                 .padding(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = AppColors.Accent,
-                disabledContainerColor = AppColors.Accent.copy(alpha = 0.5f)
+                containerColor = Color.White,
+                contentColor = Color.Black,
+                disabledContainerColor = Color.White.copy(alpha = 0.5f),
+                disabledContentColor = Color.Black
             ),
             shape = RoundedCornerShape(12.dp)
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = Color.White,
+                    color = Color.Black,
                     strokeWidth = 2.dp
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
             Text(
                 text = if (isLoading) "Loading..." else "Load More",
-                color = Color.White,
+                color = Color.Black,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium
             )
