@@ -24,6 +24,7 @@ import com.jellycine.app.ui.screens.cast.*
 import com.jellycine.app.ui.components.common.*
 import com.jellycine.ui.components.common.*
 import com.jellycine.data.model.*
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.data.network.*
 import com.jellycine.data.preferences.NetworkPreferences
@@ -631,7 +632,11 @@ fun Dashboard(
             )
         }
 
-        val featureParallaxOffsetPx by remember {
+        // Not delegated: reading this in composition recomposed the
+        // home list/hero on every vertical scroll pixel. The hero
+        // reads it in its graphicsLayer via the provider below
+        // (same pattern as shared HomeScreen/LibraryScreen).
+        val featureParallaxOffsetState = remember(lazyColumnState) {
             derivedStateOf {
                 if (lazyColumnState.firstVisibleItemIndex == 0) {
                     lazyColumnState.firstVisibleItemScrollOffset.toFloat()
@@ -666,7 +671,7 @@ fun Dashboard(
                 // Bottom padding clears the floating nav pill (68dp bar
                 // + margins) and the gesture inset, so the last row is
                 // fully reachable above it.
-                contentPadding = PaddingValues(bottom = 128.dp)
+                contentPadding = PaddingValues(bottom = dashboardBottomClearance())
             ) {
                 if (featureCarouselEnabled) {
                     item(key = "feature_tab") {
@@ -682,7 +687,7 @@ fun Dashboard(
                             carouselHeight = featureCarouselHeight,
                             autoplayTrailersEnabled = autoplayTrailersEnabled,
                             trailerLanguage = trailerLanguage,
-                            verticalParallaxOffsetPx = featureParallaxOffsetPx,
+                            verticalParallaxOffsetPxProvider = { featureParallaxOffsetState.value },
                             onItemClick = onNavigateToDetail,
                             onPlay = onNavigateToPlayer,
                             onFeaturedShown = { items ->
