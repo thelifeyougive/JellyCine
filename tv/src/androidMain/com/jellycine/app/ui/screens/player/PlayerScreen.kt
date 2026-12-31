@@ -33,9 +33,15 @@ import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.ui.screens.player.*
+import com.jellycine.ui.theme.JellyTokens
 import kotlinx.coroutines.delay
 
 private const val PLAYER_POSITION_UPDATE_MS = 250L
+
+// TV controls auto-hide after 3.5s (matching the phone overlay).
+// TV-local on purpose: the shared PlayerConstants delay still drives
+// quick-seek / gesture indicators.
+private const val TV_CONTROLS_AUTO_HIDE_MS = 3500L
 
 private fun flushImgCache(context: Context) {
     runCatching {
@@ -516,7 +522,7 @@ fun PlayerScreen(
             !isScrubbing &&
             !dialogboxOpen
         ) {
-            delay(PlayerConstants.CONTROLS_AUTO_HIDE_DELAY)
+            delay(TV_CONTROLS_AUTO_HIDE_MS)
             hideControlsOverlay()
         }
     }
@@ -828,8 +834,15 @@ fun PlayerScreen(
                             .onFocusChanged { isFocused = it.isFocused }
                             .onSelectKey(watchNextEpisode)
                             .border(
-                                width = 2.dp,
-                                color = if (isFocused) Color.White else Color.Transparent,
+                                width = JellyTokens.FocusStrokeWidth,
+                                // Progress fill is white, so a white
+                                // ring would vanish over it: dark
+                                // Canvas ring when focused.
+                                color = if (isFocused) {
+                                    JellyTokens.Canvas
+                                } else {
+                                    Color.Transparent
+                                },
                                 shape = CircleShape
                             )
                     )
@@ -928,7 +941,17 @@ private fun PromptButton(
                 color = if (isFocused) Color.White else Color.Black.copy(alpha = 0.73f),
                 shape = CircleShape
             )
-            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+            .border(
+                width = if (isFocused) JellyTokens.FocusStrokeWidth else 1.dp,
+                // Focused fill is solid white, so the ring must be
+                // dark Canvas to stay visible.
+                color = if (isFocused) {
+                    JellyTokens.Canvas
+                } else {
+                    Color.White.copy(alpha = 0.24f)
+                },
+                shape = CircleShape
+            )
             .height(40.dp)
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center

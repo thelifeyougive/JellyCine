@@ -13,10 +13,15 @@ import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.app.ui.screens.detail.focusLift
+import com.jellycine.app.ui.screens.detail.keepHorizontalFocus
 import com.jellycine.shared.R
 import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.player.core.AudioTrackInfo
@@ -152,13 +157,24 @@ private fun OptionPanel(
         runCatching { initialFocusRequester.requestFocus() }
     }
 
-    SidePanel(title = title, summary = summary) {
+    // Same horizontal focus containment as the subtitle dialog, so
+    // Left/Right cannot escape the panel to the controls behind it.
+    SidePanel(
+        title = title,
+        summary = summary,
+        modifier = Modifier.keepHorizontalFocus()
+    ) {
         if (options.isEmpty()) {
+            // Focusable fallback so initial focus lands in the panel
+            // (and Back/keys stay scoped) even with no options.
             Text(
                 text = stringResource(R.string.player_dialog_no_tracks_available),
                 color = JellyTokens.TextSecondary,
                 fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                modifier = Modifier
+                    .focusRequester(initialFocusRequester)
+                    .focusable()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             )
         } else {
             PanelList(listState) {
@@ -195,6 +211,10 @@ internal fun TrackItem(
         modifier = modifier
             .fillMaxWidth()
             .then(focusLift(isFocused, scale = 1.02f))
+            .semantics(mergeDescendants = true) {
+                role = Role.RadioButton
+                selected = isSelected
+            }
             .onFocusChanged { isFocused = it.isFocused }
             .onSelectKey(onSelect)
             .onPreviewKeyEvent { event ->

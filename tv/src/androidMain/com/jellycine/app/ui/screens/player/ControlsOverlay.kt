@@ -26,6 +26,14 @@ import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,7 +61,7 @@ private val RemoteSeekTrackStyle = SeekTrackStyle(
     markerStrokeWidth = 2.dp
 )
 
-enum class PlayerControl { PLAY_PAUSE, AUDIO, SUBTITLES, SETTINGS, MEDIA_INFO }
+enum class PlayerControl { PLAY_PAUSE, AUDIO, SUBTITLES, SETTINGS, ASPECT, MEDIA_INFO }
 
 internal fun Modifier.onSelectKey(onSelect: () -> Unit) = onPreviewKeyEvent { event ->
     val isSelect = event.key == Key.Enter ||
@@ -203,7 +211,7 @@ fun ControlsOverlay(
                 CircleButton(
                     onClick = onPlayPause,
                     icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                     modifier = transportFocus.focusRequester(playPauseFocus),
                     size = 68.dp,
                     iconSize = 42.dp
@@ -293,7 +301,7 @@ fun ControlsOverlay(
                     label = "Aspect",
                     value = aspectRatioLabel,
                     onClick = onCycleAspectRatio,
-                    modifier = pillFocus.onSelectKey(onCycleAspectRatio)
+                    modifier = pill(PlayerControl.ASPECT, onCycleAspectRatio)
                 )
                 CircleButton(
                     onClick = onShowMediaInfo,
@@ -426,6 +434,7 @@ private fun CircleButton(
         modifier = modifier
             .then(focusLift(isFocused, scale = 1.1f))
             .size(size)
+            .semantics(mergeDescendants = true) { role = Role.Button }
             .onFocusChanged { isFocused = it.isFocused }
             .onSelectKey(onClick)
             .focusable()
@@ -482,6 +491,7 @@ private fun GlassPill(
     Row(
         modifier = modifier
             .then(focusLift(isFocused))
+            .semantics(mergeDescendants = true) { role = Role.Button }
             .onFocusChanged { isFocused = it.isFocused }
             .clip(JellyShapes.Pill)
             .background(
@@ -503,7 +513,7 @@ private fun GlassPill(
                 color = if (isFocused) JellyTokens.Canvas else JellyTokens.GlassStroke,
                 shape = JellyShapes.Pill
             )
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .height(42.dp)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -520,7 +530,9 @@ private fun GlassPill(
             } else {
                 JellyTokens.TextSecondary
             },
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 120.dp)
         )
         if (value.isNotBlank()) {
             Text(
@@ -530,7 +542,7 @@ private fun GlassPill(
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 120.dp)
+                modifier = Modifier.widthIn(max = 96.dp)
             )
         }
     }
@@ -569,6 +581,25 @@ private fun SeekBar(
         position = if (isScrubbing) scrubPosition else currentPosition,
         duration = duration,
         modifier = modifier
+            .semantics {
+                contentDescription = "Seek bar"
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = scrubProgress.coerceIn(0f, 1f),
+                    range = 0f..1f
+                )
+                if (duration > 0L) {
+                    stateDescription =
+                        "${formatTime(scrubPosition)} / ${formatTime(duration)}"
+                }
+                setProgress { target ->
+                    if (duration > 0L) {
+                        onSeek(target.coerceIn(0f, 1f))
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
             .then(
                 if (isFocused) {
                     Modifier.border(

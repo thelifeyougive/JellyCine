@@ -8,6 +8,8 @@ import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import com.jellycine.app.ui.screens.detail.keepHorizontalFocus
+import androidx.compose.ui.semantics.semantics
 import com.jellycine.ui.screens.player.*
 import com.jellycine.ui.theme.JellyTokens
 
@@ -26,6 +28,7 @@ fun MediaInfoDialog(
         title = "Media info",
         scrimAlpha = 0.25f,
         modifier = modifier
+            .keepHorizontalFocus()
             .focusRequester(focusRequester)
             .focusable()
     ) {
@@ -97,7 +100,10 @@ private fun SecondaryLine(text: String) {
 
 @Composable
 private fun MixedLine(label: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) {}
+    ) {
         Text(
             text = label,
             color = JellyTokens.TextSecondary,
