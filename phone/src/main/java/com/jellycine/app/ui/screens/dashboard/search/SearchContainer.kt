@@ -12,7 +12,8 @@ import com.jellycine.util.image.disableEmbyPosterEnhancers
 @Composable
 fun SearchContainer(
     onNavigateToDetail: (BaseItemDto) -> Unit = {},
-    onCancel: () -> Unit = {}
+    onCancel: () -> Unit = {},
+    onGenreClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
@@ -25,6 +26,7 @@ fun SearchContainer(
         disablePosterEnhancers = disableEmbyPosterEnhancers(),
         seerr = seerr,
         onNavigateToDetail = onNavigateToDetail,
-        onCancel = onCancel
+        onCancel = onCancel,
+        onGenreClick = onGenreClick
     )
 }
