@@ -684,6 +684,7 @@ fun Dashboard(
                             trailerLanguage = trailerLanguage,
                             verticalParallaxOffsetPx = featureParallaxOffsetPx,
                             onItemClick = onNavigateToDetail,
+                            onPlay = onNavigateToPlayer,
                             onFeaturedShown = { items ->
                                 if (selectedCategory == HomeCategory.HOME && isNetworkAvailable) {
                                     scope.launch { mediaRepository.persistHomeSnapshot(featuredHomeItems = items) }
@@ -1234,7 +1235,7 @@ private fun QuickFilterPill(
                 indication = null,
                 onClick = onClick
             )
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
