@@ -23,7 +23,17 @@ import com.jellycine.data.model.PersistedHomeSnapshot
 import com.jellycine.data.repository.*
 import com.jellycine.shared.R
 import com.jellycine.ui.components.common.ProfileImageLoader
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 
+/**
+ * Stage 3: the expanding left rail is replaced by a centered floating
+ * top pill nav. The composable name, destination set, entry
+ * FocusRequester contract and onMoveRight (= move focus into content,
+ * now triggered by D-pad Down) are preserved so DashboardContainer and
+ * return-focus plumbing keep working unchanged.
+ */
 internal val TvNavInset = 32.dp
 
 private val ItemShape = RoundedCornerShape(percent = 50)
@@ -46,6 +56,22 @@ internal sealed class DashboardDestination(
         labelRes = R.string.home,
         selectedIcon = Icons.Rounded.Home,
         unselectedIcon = Icons.Rounded.Home
+    )
+
+    // Shows/Movies are not NavHost destinations: DashboardContainer maps
+    // them to the existing ViewAll filtered views (SERIES / MOVIES).
+    data object Shows : DashboardDestination(
+        route = "dashboard_shows",
+        labelRes = R.string.search_results_shows,
+        selectedIcon = Icons.Rounded.Tv,
+        unselectedIcon = Icons.Rounded.Tv
+    )
+
+    data object Movies : DashboardDestination(
+        route = "dashboard_movies",
+        labelRes = R.string.movies,
+        selectedIcon = Icons.Rounded.Movie,
+        unselectedIcon = Icons.Rounded.Movie
     )
 
     data object Library : DashboardDestination(
@@ -88,6 +114,8 @@ internal fun onlineDestinations(): List<DashboardDestination> = listOf(
     DashboardDestination.Profile,
     DashboardDestination.Search,
     DashboardDestination.Home,
+    DashboardDestination.Shows,
+    DashboardDestination.Movies,
     DashboardDestination.Library,
     DashboardDestination.Favorites,
     DashboardDestination.Memory,
@@ -110,92 +138,143 @@ internal fun TvSidebarRail(
     onRailFocusChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var railHasFocus by remember { mutableStateOf(false) }
     val currentItemRequester = entryFocusRequester ?: remember { FocusRequester() }
-    val openFraction by animateFloatAsState(
-        targetValue = if (railHasFocus) 1f else 0f,
-        label = "tv_sidebar_open"
-    )
-    val item: @Composable (DashboardDestination) -> Unit = { destination ->
-        TvSidebarItem(
+    // Entry focus lands on the selected tab; Shows/Movies open ViewAll
+    // outside this NavHost, so fall back to Home when route is unknown.
+    val entryRoute = destinations.firstOrNull { it.route == currentRoute }?.route
+        ?: DashboardDestination.Home.route
+
+    val item: @Composable (DashboardDestination, Boolean) -> Unit = { destination, iconOnly ->
+        TvTopNavItem(
             destination = destination,
             isSelected = currentRoute == destination.route,
-            focusRequester = currentItemRequester.takeIf { currentRoute == destination.route },
-            showLabel = railHasFocus,
-            openFraction = openFraction,
-            onMoveRight = onMoveRight,
+            iconOnly = iconOnly,
+            focusRequester = currentItemRequester.takeIf { entryRoute == destination.route },
+            onMoveDown = onMoveRight,
             onClick = { onDestinationSelected(destination) }
         )
     }
 
     Box(
         modifier = modifier
-            .fillMaxHeight()
-            .width(lerp(56.dp, 340.dp, openFraction))
-            .background(
-                Brush.horizontalGradient(
-                    0f to Color.Black.copy(alpha = 0.87f + 0.13f * openFraction),
-                    0.4f to Color.Black.copy(alpha = 0.67f + 0.31f * openFraction),
-                    0.65f to Color.Black.copy(alpha = 0.4f + 0.36f * openFraction),
-                    1f to Color.Transparent
-                )
-            )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(start = 6.dp, top = lerp(14.dp, 10.dp, openFraction), bottom = 22.dp)
-                .width(lerp(32.dp, 160.dp, openFraction))
-                .onFocusChanged {
-                    railHasFocus = it.hasFocus
-                    onRailFocusChanged(it.hasFocus)
-                }
-                .focusProperties {
-                    onEnter = {
-                        if (requestedFocusDirection == FocusDirection.Up ||
-                            requestedFocusDirection == FocusDirection.Down
-                        ) {
-                            cancelFocusChange()
-                        } else {
-                            runCatching { currentItemRequester.requestFocus() }
-                        }
+            .fillMaxWidth()
+            .padding(horizontal = TvNavInset, vertical = 16.dp)
+            .onFocusChanged { onRailFocusChanged(it.hasFocus) }
+            .focusProperties {
+                onEnter = {
+                    if (requestedFocusDirection == FocusDirection.Left ||
+                        requestedFocusDirection == FocusDirection.Right
+                    ) {
+                        cancelFocusChange()
+                    } else {
+                        runCatching { currentItemRequester.requestFocus() }
                     }
                 }
-                .focusGroup()
-        ) {
-            item(DashboardDestination.Profile)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
-            ) {
-                destinations
-                    .filter { it != DashboardDestination.Profile && it != DashboardDestination.Settings }
-                    .forEach { item(it) }
             }
-            item(DashboardDestination.Settings)
+            .focusGroup()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Far left: circular profile avatar with chevron.
+            if (DashboardDestination.Profile in destinations) {
+                TvTopNavProfile(
+                    focusRequester = currentItemRequester.takeIf {
+                        entryRoute == DashboardDestination.Profile.route
+                    },
+                    onMoveDown = onMoveRight,
+                    onClick = { onDestinationSelected(DashboardDestination.Profile) }
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // Centered floating glass pill cluster.
+            Row(
+                modifier = Modifier
+                    .glassSurface(shape = JellyShapes.Pill)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (DashboardDestination.Search in destinations) {
+                    item(DashboardDestination.Search, true)
+                }
+                if (DashboardDestination.Home in destinations) {
+                    item(DashboardDestination.Home, false)
+                }
+                if (DashboardDestination.Shows in destinations) {
+                    item(DashboardDestination.Shows, false)
+                }
+                if (DashboardDestination.Movies in destinations) {
+                    item(DashboardDestination.Movies, false)
+                }
+                if (DashboardDestination.Library in destinations) {
+                    item(DashboardDestination.Library, false)
+                }
+                // Favorites/Memory stay reachable as icon pills.
+                if (DashboardDestination.Favorites in destinations) {
+                    item(DashboardDestination.Favorites, true)
+                }
+                if (DashboardDestination.Memory in destinations) {
+                    item(DashboardDestination.Memory, true)
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            if (DashboardDestination.Settings in destinations) {
+                item(DashboardDestination.Settings, true)
+                Spacer(modifier = Modifier.width(14.dp))
+            }
+
+            // Far right: minimalist logo mark (red dot is a logo accent).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(JellyTokens.Accent)
+                )
+                Text(
+                    text = "JellyCine",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun TvSidebarItem(
+private fun TvTopNavItem(
     destination: DashboardDestination,
     isSelected: Boolean,
+    iconOnly: Boolean,
     focusRequester: FocusRequester?,
-    showLabel: Boolean,
-    openFraction: Float,
-    onMoveRight: () -> Unit,
+    onMoveDown: () -> Unit,
     onClick: () -> Unit
 ) {
     var isFocused by remember(destination.route) { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.04f else 1f,
-        label = "tv_sidebar_item_scale"
+        targetValue = if (isFocused) JellyTokens.FocusScale else 1f,
+        animationSpec = tween(
+            durationMillis = JellyTokens.FocusAnimationMillis,
+            easing = FastOutSlowInEasing
+        ),
+        label = "tv_top_nav_item_scale"
     )
-    val contentColor = when {
-        isFocused -> Color.Black
-        isSelected -> Color.White
-        else -> Color.White.copy(alpha = 0.58f)
+    val highlighted = isFocused || isSelected
+    val contentColor = if (highlighted) {
+        JellyTokens.PrimaryButtonText
+    } else {
+        Color.White.copy(alpha = 0.75f)
     }
 
     Row(
@@ -207,69 +286,63 @@ private fun TvSidebarItem(
                     Modifier
                 }
             )
-            .fillMaxWidth()
-            .height(lerp(32.dp, 40.dp, openFraction))
+            .height(40.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
             .clip(ItemShape)
-            .background(
-                when {
-                    isFocused -> Color.White
-                    isSelected -> Color.White.copy(alpha = 0.15f)
-                    else -> Color.Transparent
-                }
-            )
+            .background(if (highlighted) Color.White else Color.Transparent)
             .onPreviewKeyEvent { keyEvent ->
-                if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.DirectionRight) {
-                    onMoveRight()
+                if (keyEvent.type == KeyEventType.KeyDown &&
+                    keyEvent.key == Key.DirectionDown
+                ) {
+                    onMoveDown()
                     true
                 } else {
                     false
                 }
             }
-            .onFocusChanged { state ->
-                isFocused = state.isFocused
-            }
+            .onFocusChanged { state -> isFocused = state.isFocused }
             .clickable(onClick = onClick)
-            .padding(horizontal = lerp(7.dp, 9.dp, openFraction)),
+            .padding(horizontal = if (iconOnly) 12.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (destination == DashboardDestination.Profile) {
-            TvSidebarProfile(
-                showLabel = showLabel,
-                imageSize = lerp(24.dp, 28.dp, openFraction),
-                contentColor = contentColor
+        Icon(
+            imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
+            contentDescription = stringResource(destination.labelRes),
+            tint = contentColor,
+            modifier = Modifier.size(20.dp)
+        )
+        if (!iconOnly) {
+            Text(
+                text = stringResource(destination.labelRes),
+                color = contentColor,
+                fontSize = 14.sp,
+                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-        } else {
-            Icon(
-                imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                contentDescription = stringResource(destination.labelRes),
-                tint = contentColor,
-                modifier = Modifier.size(lerp(18.dp, 22.dp, openFraction))
-            )
-            if (showLabel) {
-                Text(
-                    text = stringResource(destination.labelRes),
-                    color = contentColor,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun TvSidebarProfile(
-    showLabel: Boolean,
-    imageSize: Dp,
-    contentColor: Color
+private fun TvTopNavProfile(
+    focusRequester: FocusRequester?,
+    onMoveDown: () -> Unit,
+    onClick: () -> Unit
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isFocused) JellyTokens.FocusScale else 1f,
+        animationSpec = tween(
+            durationMillis = JellyTokens.FocusAnimationMillis,
+            easing = FastOutSlowInEasing
+        ),
+        label = "tv_top_nav_profile_scale"
+    )
     val context = LocalContext.current
     val authRepository = remember { AuthRepositoryProvider.getInstance(context) }
     val mediaRepository = remember { MediaRepositoryProvider.getInstance(context) }
@@ -280,39 +353,63 @@ private fun TvSidebarProfile(
         mediaRepository.getPersistedHomeSnapshot()
     }
 
-    Box(
+    Row(
         modifier = Modifier
-            .requiredSize(imageSize)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.1f))
-    ) {
-        ProfileImageLoader(
-            imageUrl = session.profileImageUrl(persistedSnapshot),
-            serverTypeRaw = session.serverType,
-            modifier = Modifier.fillMaxSize()
-        )
-    }
-    if (showLabel) {
-        Column {
-            Text(
-                text = session.username?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.profile),
-                color = contentColor,
-                fontSize = 14.sp,
-                lineHeight = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            .then(
+                if (focusRequester != null) {
+                    Modifier.focusRequester(focusRequester)
+                } else {
+                    Modifier
+                }
             )
-            Text(
-                text = stringResource(R.string.settings_change_user),
-                color = contentColor.copy(alpha = 0.65f),
-                fontSize = 10.5.sp,
-                lineHeight = 13.sp,
-                maxLines = 1,
-                softWrap = false
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(ItemShape)
+            .background(
+                if (isFocused) Color.White else JellyTokens.GlassFill
+            )
+            .border(
+                width = 1.dp,
+                color = if (isFocused) Color.White else JellyTokens.GlassStroke,
+                shape = ItemShape
+            )
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type == KeyEventType.KeyDown &&
+                    keyEvent.key == Key.DirectionDown
+                ) {
+                    onMoveDown()
+                    true
+                } else {
+                    false
+                }
+            }
+            .onFocusChanged { state -> isFocused = state.isFocused }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .requiredSize(36.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.1f))
+        ) {
+            ProfileImageLoader(
+                imageUrl = session.profileImageUrl(persistedSnapshot),
+                serverTypeRaw = session.serverType,
+                modifier = Modifier.fillMaxSize()
             )
         }
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = stringResource(R.string.profile),
+            tint = if (isFocused) JellyTokens.PrimaryButtonText
+            else Color.White.copy(alpha = 0.75f),
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 

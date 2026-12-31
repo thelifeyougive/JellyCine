@@ -26,6 +26,7 @@ import com.jellycine.data.repository.*
 import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.ui.screens.auth.*
 import com.jellycine.ui.screens.screentime.ScreenTimePeriod
+import com.jellycine.ui.theme.JellyTokens
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -91,7 +92,11 @@ fun DashboardContainer(
     }
 
     val navigateToDestination: (DashboardDestination) -> Unit = { destination ->
-        if (destination == DashboardDestination.Profile) {
+        if (destination == DashboardDestination.Shows) {
+            onNavigateToViewAll("SERIES", null, "Shows")
+        } else if (destination == DashboardDestination.Movies) {
+            onNavigateToViewAll("MOVIES", null, "Movies")
+        } else if (destination == DashboardDestination.Profile) {
             showAccountMenu = true
         } else if (destination.route != currentRoute) {
             navController.navigate(destination.route) {
@@ -107,7 +112,9 @@ fun DashboardContainer(
     LaunchedEffect(requestedRoute, navBackStackEntry) {
         if (requestedRoute != null && navBackStackEntry != null) {
             returnFocusKey.value = null
-            destinations.firstOrNull { it.route == requestedRoute }?.let(navigateToDestination)
+            destinations.firstOrNull { it.route == requestedRoute }
+                ?.takeIf { it != DashboardDestination.Shows && it != DashboardDestination.Movies }
+                ?.let(navigateToDestination)
             onRequestedRouteHandled()
         }
     }
@@ -154,7 +161,7 @@ fun DashboardContainer(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(JellyTokens.Canvas)
     ) {
         Box(
             modifier = Modifier
@@ -196,7 +203,7 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
-                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                        Box(modifier = Modifier.padding(start = TvNavInset, end = TvNavInset, top = 88.dp)) {
                             Discover(
                                 onItemClick = onNavigateToDetail,
                                 onWatchedItemClick = onNavigateToMergedDetail,
@@ -212,10 +219,12 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
+                        Box(modifier = Modifier.padding(top = 88.dp)) {
                         SearchContainer(
                             onNavigateToDetail = onNavigateToMergedDetail,
                             onCancel = { navigateToDestination(DashboardDestination.Home) }
                         )
+                        }
                     }
 
                     composable(
@@ -223,7 +232,7 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
-                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                        Box(modifier = Modifier.padding(start = TvNavInset, end = TvNavInset, top = 88.dp)) {
                             Favorites(onItemClick = onNavigateToDetail)
                         }
                     }
@@ -233,7 +242,7 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
-                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                        Box(modifier = Modifier.padding(start = TvNavInset, end = TvNavInset, top = 88.dp)) {
                             Memory(
                                 onItemClick = onNavigateToDetail,
                                 onOpenScreenTime = onNavigateToScreenTime,
@@ -247,7 +256,7 @@ fun DashboardContainer(
                         enterTransition = { dashboardEnterTransition() },
                         exitTransition = { dashboardExitTransition() }
                     ) {
-                        Box(modifier = Modifier.padding(start = TvNavInset)) {
+                        Box(modifier = Modifier.padding(start = TvNavInset, end = TvNavInset, top = 88.dp)) {
                             Settings(
                                 onLogout = onLogout,
                                 onNavigateToPlayerSettings = onNavigateToPlayerSettings,
@@ -270,7 +279,7 @@ fun DashboardContainer(
                 entryFocusRequester = dashboardFocus.sidebar,
                 onMoveRight = { focusContent() },
                 onDestinationSelected = navigateToDestination,
-                modifier = Modifier.align(Alignment.CenterStart)
+                modifier = Modifier.align(Alignment.TopCenter)
             )
         }
     }
