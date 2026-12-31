@@ -404,8 +404,8 @@ private fun ConnectionForm(
                 .height(52.dp),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = JellyBlue,
-                contentColor = Color.White,
+                containerColor = JellyTokens.PrimaryButtonFill,
+                contentColor = JellyTokens.PrimaryButtonText,
                 disabledContainerColor = AppColors.Surface,
                 disabledContentColor = Color.White.copy(alpha = 0.4f)
             )
@@ -413,7 +413,7 @@ private fun ConnectionForm(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = Color.White,
+                    color = JellyTokens.PrimaryButtonText,
                     strokeWidth = 2.dp
                 )
             } else {
@@ -464,7 +464,7 @@ private fun TvDiscoveredServersSection(
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.auth_discover_servers),
-                        tint = JellyBlue,
+                        tint = Color.White,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -505,7 +505,7 @@ private fun TvDiscoveredServersSection(
                     Icon(
                         imageVector = Icons.Rounded.Dns,
                         contentDescription = null,
-                        tint = JellyBlue,
+                        tint = Color.White,
                         modifier = Modifier.size(28.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -620,8 +620,8 @@ private fun LoginForm(
                 .height(52.dp),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = JellyBlue,
-                contentColor = Color.White,
+                containerColor = JellyTokens.PrimaryButtonFill,
+                contentColor = JellyTokens.PrimaryButtonText,
                 disabledContainerColor = AppColors.Surface,
                 disabledContentColor = Color.White.copy(alpha = 0.4f)
             )
@@ -629,7 +629,7 @@ private fun LoginForm(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = Color.White,
+                    color = JellyTokens.PrimaryButtonText,
                     strokeWidth = 2.dp
                 )
             } else {
@@ -688,15 +688,15 @@ private fun LoginForm(
 private fun tvTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White,
     unfocusedTextColor = Color.White,
-    focusedLabelColor = JellyBlue,
+    focusedLabelColor = Color.White,
     unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
-    focusedBorderColor = JellyBlue,
+    focusedBorderColor = Color.White,
     unfocusedBorderColor = Color.White.copy(alpha = 0.26f),
-    focusedLeadingIconColor = JellyBlue,
+    focusedLeadingIconColor = Color.White,
     unfocusedLeadingIconColor = Color.White.copy(alpha = 0.65f),
-    cursorColor = JellyBlue,
+    cursorColor = Color.White,
     selectionColors = TextSelectionColors(
-        handleColor = JellyBlue,
-        backgroundColor = JellyBlue.copy(alpha = 0.28f)
+        handleColor = Color.White,
+        backgroundColor = Color.White.copy(alpha = 0.28f)
     )
 )
