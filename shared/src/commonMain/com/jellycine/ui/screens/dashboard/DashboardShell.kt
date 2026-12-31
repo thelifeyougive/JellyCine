@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -16,10 +15,12 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
 import com.jellycine.ui.theme.JellyShapes
@@ -296,25 +297,20 @@ private fun WideGlassSidebar(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
         ) {
+            // Logo mark (red dot is a logo accent), not a profile avatar.
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .background(JellyTokens.GlassFillStrong, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Person,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(JellyTokens.Accent)
+            )
             Text(
                 text = "JellyCine",
                 color = Color.White,
                 fontSize = 16.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -323,6 +319,7 @@ private fun WideGlassSidebar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(
                         if (searchSelected) Color.White else JellyTokens.GlassFill,
                         RoundedCornerShape(percent = 50)
@@ -351,7 +348,8 @@ private fun WideGlassSidebar(
                     },
                     fontSize = 14.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -367,6 +365,7 @@ private fun WideGlassSidebar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(
                         if (isSelected) Color.White else Color.Transparent,
                         RoundedCornerShape(percent = 50)
@@ -395,7 +394,8 @@ private fun WideGlassSidebar(
                     } else {
                         androidx.compose.ui.text.font.FontWeight.SemiBold
                     },
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

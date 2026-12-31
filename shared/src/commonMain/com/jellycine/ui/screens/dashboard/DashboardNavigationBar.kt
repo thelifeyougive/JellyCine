@@ -46,7 +46,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.resources.*
@@ -64,7 +69,8 @@ val DashboardNavigationBarHeight = 68.dp
  * sidebar in [DashboardShell] is untouched).
  *
  * All five existing destinations stay reachable in one row:
- * Home, Library (MyMedia), Search, Favorites, Settings. Offline keeps
+ * Home, Discover (MyMedia route), Search, Memory (Favorites route),
+ * Settings. Offline keeps
  * only Home and Settings in a narrower centered pill. A white pill
  * indicator slides behind the selected tab; the active item shows its
  * icon plus label in dark #050507 on white, inactive items are white
@@ -172,6 +178,7 @@ fun DashboardNavigationBar(
                 destinations.forEach { destination ->
                     NavigationItem(
                         modifier = Modifier.weight(1f),
+                        slotWidth = slotWidth,
                         destination = destination,
                         isSelected = currentRoute == destination.route,
                         onClick = { onNavigate(destination) }
@@ -185,6 +192,7 @@ fun DashboardNavigationBar(
 @Composable
 private fun NavigationItem(
     modifier: Modifier = Modifier,
+    slotWidth: Dp,
     destination: DashboardDestination,
     isSelected: Boolean,
     onClick: () -> Unit
@@ -204,9 +212,11 @@ private fun NavigationItem(
     Box(
         modifier = modifier
             .fillMaxHeight()
+            .semantics { selected = isSelected }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                role = Role.Tab,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClick()
@@ -241,8 +251,10 @@ private fun NavigationItem(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(top = 2.dp)
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .widthIn(max = (slotWidth - 8.dp).coerceAtLeast(0.dp))
                 )
             }
         }
