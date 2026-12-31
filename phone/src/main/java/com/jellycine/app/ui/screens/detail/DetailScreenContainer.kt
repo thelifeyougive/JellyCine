@@ -1,8 +1,14 @@
 package com.jellycine.app.ui.screens.detail
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.jellycine.ui.components.common.StatusBarScrim
 import com.jellycine.data.repository.AuthRepositoryProvider
 import com.jellycine.data.repository.MediaRepositoryProvider
 import com.jellycine.player.preferences.PlayerPreferences
@@ -36,6 +42,7 @@ fun DetailScreenContainer(
 ) {
     val context = LocalContext.current
     val platform = rememberPhoneDetailPlatform()
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF050507))) {
     SharedDetailScreenContainer(
         itemId = itemId,
         mediaRepository = remember(context) { MediaRepositoryProvider.getInstance(context) },
@@ -47,6 +54,8 @@ fun DetailScreenContainer(
         onNavigateToDetail = onNavigateToDetail,
         onNavigateToPerson = onNavigateToPerson
     )
+    StatusBarScrim()
+    }
 }
 
 @Composable
@@ -57,6 +66,7 @@ fun PersonScreenContainer(
 ) {
     val context = LocalContext.current
     val platform = rememberPhoneDetailPlatform()
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF050507))) {
     SharedPersonScreenContainer(
         personId = personId,
         mediaRepository = remember(context) { MediaRepositoryProvider.getInstance(context) },
@@ -66,4 +76,6 @@ fun PersonScreenContainer(
         onBackPressed = onBackPressed,
         onItemClick = onItemClick
     )
+    StatusBarScrim()
+    }
 }
