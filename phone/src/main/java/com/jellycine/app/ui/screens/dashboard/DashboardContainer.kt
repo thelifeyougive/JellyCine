@@ -132,6 +132,12 @@ fun DashboardContainer(
                         onNavigateToDetail = onNavigateToMergedDetail,
                         onCancel = {
                             navigateTo(DashboardDestination.Home)
+                        },
+                        // Whole-library genre browse: ALL + blank parent
+                        // (normalized to no ParentId in ViewAll), title
+                        // and seeded genre are the tapped genre.
+                        onGenreClick = { genre ->
+                            onNavigateToGenre("ALL", "", genre, genre)
                         }
                     )
                 }
