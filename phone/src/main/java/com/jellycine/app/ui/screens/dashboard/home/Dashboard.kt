@@ -46,6 +46,12 @@ import kotlinx.coroutines.flow.*
 import coil3.request.*
 import com.jellycine.playback.UserDataRefreshSignals
 import com.jellycine.ui.screens.auth.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.clip
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 
 @Composable
 fun Dashboard(
@@ -737,6 +743,40 @@ fun Dashboard(
                     }
                 }
 
+                // Quick-filter glass pills below the hero. All stays on /
+                // returns to Home; Movies and Shows open the existing
+                // ViewAll filtered views (same mapping as Stage 3 TV).
+                // No 4K/Unwatched pills: no such filter/navigation exists
+                // (Unwatched is only the hide-watched preference).
+                item(key = "quick_filters") {
+                    val allLabel = org.jetbrains.compose.resources.stringResource(Res.string.recently_added_all)
+                    val moviesLabel = org.jetbrains.compose.resources.stringResource(Res.string.movies)
+                    val showsLabel = org.jetbrains.compose.resources.stringResource(Res.string.tv_shows)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        QuickFilterPill(
+                            label = allLabel,
+                            selected = selectedCategory == HomeCategory.HOME,
+                            onClick = { selectedCategory = HomeCategory.HOME }
+                        )
+                        QuickFilterPill(
+                            label = moviesLabel,
+                            selected = selectedCategory == HomeCategory.MOVIES,
+                            onClick = { onNavigateToViewAll("MOVIES", null, moviesLabel) }
+                        )
+                        QuickFilterPill(
+                            label = showsLabel,
+                            selected = selectedCategory == HomeCategory.TV_SHOWS,
+                            onClick = { onNavigateToViewAll("SERIES", null, showsLabel) }
+                        )
+                    }
+                }
+
                 val ShowMyMediaSection =
                     selectedCategory == HomeCategory.HOME && (
                         MyMediaLibraries.isNotEmpty() ||
@@ -1151,5 +1191,54 @@ fun DashboardPreview() {
             .background(Color.Black)
     ) {
         Dashboard()
+    }
+}
+
+/** Glass quick-filter pill: white when selected, frosted glass otherwise. */
+@Composable
+private fun QuickFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "quick_filter_press"
+    )
+    val surfaceModifier = if (selected) {
+        Modifier.background(JellyTokens.PrimaryButtonFill, JellyShapes.Pill)
+    } else {
+        Modifier.glassSurface(shape = JellyShapes.Pill)
+    }
+    Box(
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(JellyShapes.Pill)
+            .then(surfaceModifier)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (selected) JellyTokens.PrimaryButtonText else JellyTokens.TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
