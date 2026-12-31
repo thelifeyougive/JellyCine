@@ -23,19 +23,24 @@ object JellyTokens {
     val RaisedSurface = Color(0xFF1C1C22)
 
     // Frosted glass
-    val GlassFill = Color.White.copy(alpha = 0.12f)
-    val GlassFillSoft = Color.White.copy(alpha = 0.10f)
-    val GlassFillStrong = Color.White.copy(alpha = 0.14f)
-    val GlassStroke = Color.White.copy(alpha = 0.16f)
+    // Frosted glass (Nv: more blurry, NOT gray): neutral translucent
+    // white, raised alpha + stronger scrim below for a frostier,
+    // more blurred look. No gray tint. True backdrop blur is not
+    // available (Modifier.blur blurs a layer's own content, incl.
+    // text, so it cannot be applied to glass containers).
+    val GlassFill = Color.White.copy(alpha = 0.17f)
+    val GlassFillSoft = Color.White.copy(alpha = 0.13f)
+    val GlassFillStrong = Color.White.copy(alpha = 0.21f)
+    val GlassStroke = Color.White.copy(alpha = 0.24f)
     val GlassStrokeWidth = 1.dp
     // Dark underlay beneath floating glass over bright posters
     // (same 60% canvas scrim as the phone bottom nav).
-    val GlassScrim = Color(0xFF050507).copy(alpha = 0.60f)
+    val GlassScrim = Color(0xFF050507).copy(alpha = 0.72f)
 
     // Buttons
     val PrimaryButtonFill = Color.White
     val PrimaryButtonText = Color(0xFF050507)
-    val SecondaryButtonFill = Color.White.copy(alpha = 0.18f)
+    val SecondaryButtonFill = Color.White.copy(alpha = 0.22f)
     val SecondaryButtonText = Color.White
 
     // Accent: playback progress, subtle badge accents, mini logo only
@@ -70,6 +75,9 @@ fun Modifier.glassSurface(
     stroke: Color = JellyTokens.GlassStroke,
     strokeWidth: Dp = JellyTokens.GlassStrokeWidth
 ): Modifier = this
+    // Scrim underlay first so the translucent white reads frosted
+    // over bright posters instead of washing out.
+    .background(color = JellyTokens.GlassScrim, shape = shape)
     .background(color = fill, shape = shape)
     .border(width = strokeWidth, color = stroke, shape = shape)
 
