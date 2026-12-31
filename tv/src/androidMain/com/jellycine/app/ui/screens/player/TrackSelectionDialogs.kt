@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.key.*
@@ -207,6 +208,7 @@ internal fun TrackItem(
                 true
             }
             .focusable()
+            .clip(shape)
             .background(
                 color = when {
                     isSelected -> JellyTokens.PrimaryButtonFill
@@ -216,11 +218,21 @@ internal fun TrackItem(
                 shape = shape
             )
             .border(
-                width = JellyTokens.GlassStrokeWidth,
-                color = if (isSelected) Color.Transparent else JellyTokens.GlassStroke,
+                width = if (isFocused && isSelected) {
+                    JellyTokens.FocusStrokeWidth
+                } else {
+                    JellyTokens.GlassStrokeWidth
+                },
+                // Selected fill is solid white: dark ring when focused.
+                // Unselected glass gets the white focusRing below.
+                color = when {
+                    isFocused && isSelected -> JellyTokens.Canvas
+                    isSelected -> Color.Transparent
+                    else -> JellyTokens.GlassStroke
+                },
                 shape = shape
             )
-            .focusRing(shape = shape, focused = isFocused)
+            .focusRing(shape = shape, focused = isFocused && !isSelected)
             .heightIn(min = 50.dp)
             .padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,

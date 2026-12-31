@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,7 +37,6 @@ import com.jellycine.shared.R
 import com.jellycine.player.core.ChapterMarker
 import com.jellycine.ui.screens.player.*
 import kotlin.math.roundToInt
-import com.jellycine.ui.theme.AppColors
 import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.ui.theme.glassSurface
@@ -48,7 +48,7 @@ private val RemoteSeekTrackStyle = SeekTrackStyle(
     trackColor = Color.White.copy(alpha = 0.28f),
     bufferedColor = Color.White.copy(alpha = 0.45f),
     playedColor = JellyTokens.Accent,
-    markerColor = JellyTokens.Canvas.copy(alpha = 0.75f),
+    markerColor = Color.White.copy(alpha = 0.95f),
     markerSpacing = 8.dp,
     markerStrokeWidth = 2.dp
 )
@@ -147,7 +147,7 @@ fun ControlsOverlay(
             seasonEpisodeLabel = seasonEpisodeLabel,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 48.dp, top = 32.dp, end = 240.dp)
+                .padding(start = 48.dp, top = 32.dp, end = 300.dp)
         )
 
         if (hdrLabel != null || isSpatialAudioEnabled) {
@@ -164,7 +164,7 @@ fun ControlsOverlay(
                 if (isSpatialAudioEnabled) {
                     PlayerBadge(
                         text = "Spatial Audio",
-                        color = AppColors.Green,
+                        color = JellyTokens.TextPrimary,
                         icon = ImageVector.vectorResource(R.drawable.ic_spatial_audio)
                     )
                 }
@@ -272,14 +272,12 @@ fun ControlsOverlay(
                 GlassPill(
                     label = stringResource(R.string.player_dialog_audio_title),
                     value = audioLabel,
-                    hasChoices = false,
                     onClick = onShowAudioTrackSelection,
                     modifier = pill(PlayerControl.AUDIO, onShowAudioTrackSelection)
                 )
                 GlassPill(
                     label = stringResource(R.string.player_dialog_subtitles_title),
                     value = subtitleLabel,
-                    hasChoices = false,
                     onClick = onShowSubtitleTrackSelection,
                     modifier = pill(PlayerControl.SUBTITLES, onShowSubtitleTrackSelection)
                 )
@@ -287,15 +285,13 @@ fun ControlsOverlay(
                     GlassPill(
                         label = settingsLabel,
                         value = settingsValue,
-                        hasChoices = false,
-                        onClick = onShowPlaybackSettings,
+                    onClick = onShowPlaybackSettings,
                         modifier = pill(PlayerControl.SETTINGS, onShowPlaybackSettings)
                     )
                 }
                 GlassPill(
                     label = "Aspect",
                     value = aspectRatioLabel,
-                    hasChoices = false,
                     onClick = onCycleAspectRatio,
                     modifier = pillFocus.onSelectKey(onCycleAspectRatio)
                 )
@@ -334,6 +330,7 @@ private fun PlayerTitle(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var logoFailed by remember(mediaLogoUrl) { mutableStateOf(false) }
     val logoRequest = remember(context, mediaLogoUrl) {
         mediaLogoUrl?.takeIf { it.isNotBlank() }?.let { url ->
             ImageRequest.Builder(context)
@@ -347,11 +344,12 @@ private fun PlayerTitle(
         modifier = modifier.widthIn(max = 640.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        if (logoRequest != null) {
+        if (logoRequest != null && !logoFailed) {
             AsyncImage(
                 model = logoRequest,
                 contentDescription = "$title logo",
                 contentScale = ContentScale.Fit,
+                onError = { logoFailed = true },
                 alignment = Alignment.CenterStart,
                 modifier = Modifier
                     .height(38.dp)
@@ -431,6 +429,7 @@ private fun CircleButton(
             .onFocusChanged { isFocused = it.isFocused }
             .onSelectKey(onClick)
             .focusable()
+            .clip(CircleShape)
             .background(
                 // Dark frosted glass so the white glyph stays readable
                 // over bright scenes; solid white when D-pad focused.
@@ -447,7 +446,9 @@ private fun CircleButton(
                 } else {
                     JellyTokens.GlassStrokeWidth
                 },
-                color = if (isFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
+                // Focused fill is solid white, so the ring must be dark;
+                // unfocused glass keeps the light glass stroke.
+                color = if (isFocused) JellyTokens.Canvas else JellyTokens.GlassStroke,
                 shape = CircleShape
             ),
         contentAlignment = Alignment.Center
@@ -472,7 +473,6 @@ private fun CircleButton(
 private fun GlassPill(
     label: String,
     value: String,
-    hasChoices: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -483,6 +483,7 @@ private fun GlassPill(
         modifier = modifier
             .then(focusLift(isFocused))
             .onFocusChanged { isFocused = it.isFocused }
+            .clip(JellyShapes.Pill)
             .background(
                 color = if (isFocused) {
                     JellyTokens.PrimaryButtonFill
@@ -497,7 +498,9 @@ private fun GlassPill(
                 } else {
                     JellyTokens.GlassStrokeWidth
                 },
-                color = if (isFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
+                // Focused fill is solid white, so the ring must be dark;
+                // unfocused glass keeps the light glass stroke.
+                color = if (isFocused) JellyTokens.Canvas else JellyTokens.GlassStroke,
                 shape = JellyShapes.Pill
             )
             .clickable(onClick = onClick)
@@ -527,15 +530,7 @@ private fun GlassPill(
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 180.dp)
-            )
-        }
-        if (hasChoices) {
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowDown,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.widthIn(max = 120.dp)
             )
         }
     }

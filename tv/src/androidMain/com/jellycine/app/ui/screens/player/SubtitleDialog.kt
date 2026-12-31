@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,7 +29,6 @@ import com.jellycine.ui.screens.player.*
 import com.jellycine.ui.theme.AppColors
 import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
-import com.jellycine.ui.theme.focusRing
 import com.jellycine.ui.theme.glassSurface
 import org.jetbrains.compose.resources.stringResource
 
@@ -213,7 +213,7 @@ private fun ColumnScope.SearchList(
                 )
             }
         }
-        items(found) { info ->
+        itemsIndexed(found, key = { index, info -> "${info.id}-$index" }) { _, info ->
             val details = listOfNotNull(
                 if (info.isHashMatch == true) stringResource(R.string.subtitle_search_hash_match) else null,
                 info.providerName,
@@ -330,6 +330,7 @@ private fun TabPill(
             }
             .onSelectKey(onSelected)
             .focusable()
+            .clip(JellyShapes.Pill)
             .background(
                 color = when {
                     isSelected || isFocused -> JellyTokens.PrimaryButtonFill
@@ -337,7 +338,17 @@ private fun TabPill(
                 },
                 shape = JellyShapes.Pill
             )
-            .focusRing(shape = JellyShapes.Pill, focused = isFocused)
+            // Focused/selected fill is solid white, so a white focus
+            // ring would vanish: use a dark Canvas ring when focused.
+            .border(
+                width = if (isFocused) {
+                    JellyTokens.FocusStrokeWidth
+                } else {
+                    JellyTokens.GlassStrokeWidth
+                },
+                color = if (isFocused) JellyTokens.Canvas else Color.Transparent,
+                shape = JellyShapes.Pill
+            )
             .height(32.dp),
         contentAlignment = Alignment.Center
     ) {
