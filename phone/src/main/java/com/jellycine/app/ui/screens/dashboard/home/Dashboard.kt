@@ -663,7 +663,10 @@ fun Dashboard(
                 modifier = Modifier
                     .fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(1.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                // Bottom padding clears the floating nav pill (68dp bar
+                // + margins) and the gesture inset, so the last row is
+                // fully reachable above it.
+                contentPadding = PaddingValues(bottom = 128.dp)
             ) {
                 if (featureCarouselEnabled) {
                     item(key = "feature_tab") {
@@ -766,12 +769,14 @@ fun Dashboard(
                         )
                         QuickFilterPill(
                             label = moviesLabel,
-                            selected = selectedCategory == HomeCategory.MOVIES,
+                            // Navigation, not a filter state: never selected.
+                            selected = false,
                             onClick = { onNavigateToViewAll("MOVIES", null, moviesLabel) }
                         )
                         QuickFilterPill(
                             label = showsLabel,
-                            selected = selectedCategory == HomeCategory.TV_SHOWS,
+                            // Navigation, not a filter state: never selected.
+                            selected = false,
                             onClick = { onNavigateToViewAll("SERIES", null, showsLabel) }
                         )
                     }
@@ -1229,6 +1234,7 @@ private fun QuickFilterPill(
                 indication = null,
                 onClick = onClick
             )
+            .heightIn(min = 40.dp)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -1238,7 +1244,7 @@ private fun QuickFilterPill(
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
