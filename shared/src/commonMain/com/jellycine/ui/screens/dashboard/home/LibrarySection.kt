@@ -128,6 +128,8 @@ fun BurstLibrarySection(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
 
@@ -162,7 +164,9 @@ fun BurstLibrarySection(
                 Text(
                     text = stringResource(Res.string.dashboard_no_items_found),
                     color = Color.White.copy(alpha = 0.5f),
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             return

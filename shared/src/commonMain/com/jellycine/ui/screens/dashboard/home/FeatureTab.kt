@@ -64,9 +64,11 @@ import com.jellycine.data.util.ioDispatcher
 import com.jellycine.preferences.Preferences
 import com.jellycine.resources.Res
 import com.jellycine.resources.app_name
+import com.jellycine.resources.dashboard_more_info
 import com.jellycine.resources.feature_logo_content_description
 import com.jellycine.resources.feature_no_content
 import com.jellycine.resources.jellycine_logo
+import com.jellycine.resources.play
 import com.jellycine.resources.search_result_unknown_title
 import com.jellycine.util.image.imageTagFor
 import com.jellycine.util.platformBitmapConfig
@@ -558,7 +560,17 @@ fun FeatureTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val activeIndex = ((centeredCardIndex % heroItemCount) + heroItemCount) % heroItemCount
-                repeat(heroItemCount) { index ->
+                // Cap the row at 12 dots: a window centred on the active
+                // item, so large hero lists cannot overflow the width.
+                val maxDots = 12
+                val dotCount = minOf(heroItemCount, maxDots)
+                val windowStart = if (heroItemCount <= maxDots) {
+                    0
+                } else {
+                    (activeIndex - maxDots / 2).coerceIn(0, heroItemCount - maxDots)
+                }
+                repeat(dotCount) { dotOffset ->
+                    val index = windowStart + dotOffset
                     val isActive = index == activeIndex
                     val dotWidth by animateDpAsState(
                         targetValue = if (isActive) 20.dp else 6.dp,
@@ -581,7 +593,9 @@ fun FeatureTab(
                 }
             }
         } else {
-            Spacer(modifier = Modifier.height(6.dp))
+            // Reserve the dots row height (12 + 6 + 4) so content below
+            // does not jump when dots appear/disappear.
+            Spacer(modifier = Modifier.height(22.dp))
         }
     }
 }
@@ -635,7 +649,9 @@ fun CategoryChipMenu(
                 text = stringResource(HomeCategory.titleRes(selectedCategory)),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -678,7 +694,9 @@ fun CategoryChipMenu(
                             text = stringResource(HomeCategory.titleRes(category)),
                             color = Color.White,
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -1096,7 +1114,7 @@ private fun HeroActionPills(
         modifier = Modifier.fillMaxWidth()
     ) {
         HeroPillButton(
-            label = "Play",
+            label = stringResource(Res.string.play),
             isPrimary = true,
             isCompactHero = isCompactHero,
             onClick = onClick
@@ -1109,7 +1127,7 @@ private fun HeroActionPills(
             )
         }
         HeroPillButton(
-            label = "More Info",
+            label = stringResource(Res.string.dashboard_more_info),
             isPrimary = false,
             isCompactHero = isCompactHero,
             onClick = onClick
@@ -1162,8 +1180,9 @@ private fun HeroPillButton(
                 indication = null,
                 onClick = onClick
             )
+            .heightIn(min = 40.dp)
             .padding(
-                horizontal = 20.dp,
+                horizontal = if (isCompactHero) 14.dp else 20.dp,
                 vertical = if (isCompactHero) 8.dp else 11.dp
             ),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1176,7 +1195,7 @@ private fun HeroPillButton(
             fontSize = 14.sp,
             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

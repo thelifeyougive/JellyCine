@@ -327,7 +327,7 @@ fun ContinueWatchingCard(
                 val progress = stableItem.userData?.playedPercentage?.let { percentage ->
                     (percentage.toFloat() / 100f).coerceIn(0f, 1f)
                 }
-                if (progress != null) {
+                if (progress != null && progress > 0f) {
                     // Floating progress pill; red stays progress-only.
                     LinearProgressIndicator(
                         progress = { progress },
