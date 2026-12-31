@@ -459,14 +459,14 @@ internal fun ToggleIndicator(checked: Boolean) {
     Box(
         modifier = Modifier
             .size(width = 34.dp, height = 20.dp)
-            .background(if (checked) AppColors.Accent else Color.White.copy(alpha = 0.17f), CircleShape)
+            .background(if (checked) Color.White else Color.White.copy(alpha = 0.17f), CircleShape)
             .padding(3.dp),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
     ) {
         Box(
             modifier = Modifier
                 .size(14.dp)
-                .background(Color.White, CircleShape)
+                .background(if (checked) Color.Black else Color.White, CircleShape)
         )
     }
 }

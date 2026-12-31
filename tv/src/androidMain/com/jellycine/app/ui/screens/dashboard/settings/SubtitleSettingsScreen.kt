@@ -270,13 +270,13 @@ private fun SubtitleDetailContent(detail: SubtitleDetail) {
                 SettingsText(
                     text = option,
                     size = 12.sp,
-                    color = if (isSelected) Color.White else MutedText,
+                    color = if (isSelected) Color.Black else MutedText,
                     modifier = Modifier
                         .clip(shape)
-                        .background(if (isSelected) AppColors.Accent else Color.Transparent)
+                        .background(if (isSelected) Color.White else Color.Transparent)
                         .border(
                             1.dp,
-                            if (isSelected) AppColors.Accent else Color.White.copy(alpha = 0.15f),
+                            if (isSelected) Color.White else Color.White.copy(alpha = 0.15f),
                             shape
                         )
                         .padding(horizontal = 11.dp, vertical = 4.dp)
