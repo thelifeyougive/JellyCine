@@ -21,6 +21,7 @@ import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.util.formatRuntime
 import org.jetbrains.compose.resources.*
 
@@ -43,7 +44,7 @@ fun ContinueWatchingSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.Black) // AMOLED black background
+            .background(JellyTokens.Canvas)
     ) {
         Text(
             text = stringResource(titleRes),
@@ -185,7 +186,7 @@ fun ContinueWatchingCard(
     withinSeries: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    val focus = LocalCardFocusStyle.current.card(RoundedCornerShape(12.dp))
+    val focus = LocalCardFocusStyle.current.card(RoundedCornerShape(18.dp))
     val stableItem = remember(item.id, item.userData) { StableBaseItem.from(item) }
     val unknownTitle = stringResource(Res.string.search_result_unknown_title)
     val unknownEpisode = stringResource(Res.string.search_result_unknown_episode)
@@ -245,7 +246,7 @@ fun ContinueWatchingCard(
                 .then(focus.art)
                 .width(200.dp)
                 .height(120.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
                 containerColor = Color.Transparent
             ),
@@ -267,7 +268,7 @@ fun ContinueWatchingCard(
                     contentDescription = stableItem.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    cornerRadius = 12,
+                    cornerRadius = 18,
                     crossfadeMillis = 0,
                     mediaRepository = mediaRepository,
                     imageHeaders = imageHeaders,
@@ -307,7 +308,7 @@ fun ContinueWatchingCard(
                             .fillMaxWidth()
                             .height(4.dp)
                             .align(Alignment.BottomCenter),
-                        color = Color.Red,
+                        color = JellyTokens.Accent,
                         trackColor = Color.White.copy(alpha = 0.3f)
                     )
                 }
