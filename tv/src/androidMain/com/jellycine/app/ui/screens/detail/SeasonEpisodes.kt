@@ -174,7 +174,7 @@ private fun SeasonItem(
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = "Watched",
-                    tint = AppColors.Accent,
+                    tint = contentColor,
                     modifier = Modifier.size(16.dp)
                 )
             }

@@ -230,10 +230,11 @@ private fun TrackChoice(
             .background(
                 when {
                     focused -> Color.White.copy(alpha = 0.18f)
-                    isSelected -> AppColors.Accent.copy(alpha = 0.19f)
+                    isSelected -> Color.White.copy(alpha = 0.19f)
                     else -> Color.Transparent
                 }
             )
+            .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
             .clickable(onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -265,7 +266,7 @@ private fun TrackChoice(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = AppColors.Accent,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
         }
