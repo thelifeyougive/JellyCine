@@ -56,13 +56,10 @@ fun EpisodeCard(
 
     AnimatedCard(
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .border(
-                width = JellyTokens.GlassStrokeWidth,
-                color = JellyTokens.GlassStroke,
-                shape = JellyShapes.LandscapeCard
-            ),
+        // Border lives on the content Row below, not here: AnimatedCard
+        // scales/rotates its Card internally, so an outer-modifier border
+        // stayed unscaled and detached from the card on press.
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = JellyTokens.GlassFillSoft
         ),
@@ -71,6 +68,11 @@ fun EpisodeCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .border(
+                    width = JellyTokens.GlassStrokeWidth,
+                    color = JellyTokens.GlassStroke,
+                    shape = JellyShapes.LandscapeCard
+                )
                 .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -254,13 +256,9 @@ fun EpisodeCardSkeleton(
     modifier: Modifier = Modifier
 ) {
     AnimatedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(
-                width = JellyTokens.GlassStrokeWidth,
-                color = JellyTokens.GlassStroke,
-                shape = JellyShapes.LandscapeCard
-            ),
+        // Border on the content Row (see EpisodeCard): the disabled card
+        // is scaled internally, which detached an outer-modifier border.
+        modifier = modifier.fillMaxWidth(),
         enabled = false,
         colors = CardDefaults.cardColors(
             containerColor = JellyTokens.GlassFillSoft
@@ -270,6 +268,11 @@ fun EpisodeCardSkeleton(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .border(
+                    width = JellyTokens.GlassStrokeWidth,
+                    color = JellyTokens.GlassStroke,
+                    shape = JellyShapes.LandscapeCard
+                )
                 .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {

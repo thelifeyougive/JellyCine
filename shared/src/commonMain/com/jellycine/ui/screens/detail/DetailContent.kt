@@ -2,6 +2,7 @@ package com.jellycine.ui.screens.detail
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -676,6 +678,25 @@ fun rememberDetailContentState(
     )
 }
 
+/**
+ * Draws content shifted by [offsetY] (negative = up, over the backdrop)
+ * and shrinks its layout height by the same amount. A plain
+ * Modifier.offset(-96dp) left 96dp of dead space below the detail sheet
+ * at the end of the scroll; this keeps the drawing position identical
+ * while the measured height matches what is actually drawn.
+ */
+private fun Modifier.offsetWithLayoutCompensation(offsetY: Dp): Modifier =
+    this.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val offsetPx = offsetY.roundToPx()
+        layout(
+            placeable.width,
+            (placeable.height + offsetPx).coerceAtLeast(0)
+        ) {
+            placeable.placeRelative(0, offsetPx)
+        }
+    }
+
 @Composable
 internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
     val coroutineScope = rememberCoroutineScope()
@@ -808,19 +829,24 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
             }
 
             item {
+                // Sheet shape with rounded bottom corners too, so the end
+                // of the sheet does not finish in square corners.
+                val sheetShape = RoundedCornerShape(28.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .offset(y = layout.headerOffset)
+                        // Layout compensation instead of a plain offset
+                        // (see offsetWithLayoutCompensation below).
+                        .offsetWithLayoutCompensation(layout.headerOffset)
                         .then(
                             if (useDetailSheet) {
                                 Modifier
-                                    .clip(JellyShapes.DetailSheet)
+                                    .clip(sheetShape)
                                     .background(JellyTokens.ElevatedSurface)
                                     .border(
                                         width = JellyTokens.GlassStrokeWidth,
                                         color = JellyTokens.GlassStroke,
-                                        shape = JellyShapes.DetailSheet
+                                        shape = sheetShape
                                     )
                             } else {
                                 Modifier

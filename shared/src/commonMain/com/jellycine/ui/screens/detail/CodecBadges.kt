@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.data.model.MediaStream
@@ -170,7 +171,8 @@ fun CapabilityBadge(
                 customIcon != null -> {
                     Icon(
                         painter = painterResource(customIcon),
-                        contentDescription = text,
+                        // Decorative: the adjacent Text carries the label.
+                        contentDescription = null,
                         tint = when {
                             iconTintUnspecified -> Color.Unspecified
                             customIconTint != null -> customIconTint
@@ -182,7 +184,8 @@ fun CapabilityBadge(
                 icon != null -> {
                     Icon(
                         imageVector = icon,
-                        contentDescription = text,
+                        // Decorative: the adjacent Text carries the label.
+                        contentDescription = null,
                         tint = Color.White.copy(alpha = 0.9f),
                         modifier = Modifier.size(14.dp)
                     )
@@ -193,7 +196,8 @@ fun CapabilityBadge(
                 fontSize = 12.sp,
                 color = Color.White,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
