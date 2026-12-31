@@ -67,7 +67,7 @@ import com.jellycine.ui.theme.glassSurface
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-val DashboardNavigationBarHeight = 68.dp
+val DashboardNavigationBarHeight = 64.dp
 
 /**
  * Bottom content clearance for tab screens: floating pill height +
@@ -188,7 +188,7 @@ fun DashboardNavigationBar(
                     .align(Alignment.CenterStart)
                     .offset(x = (indicatorOffset + 2.dp) * indicatorSign)
                     .width((slotWidth - 4.dp).coerceAtLeast(0.dp))
-                    .height(48.dp)
+                    .height(44.dp)
                     .alpha(indicatorAlpha)
                     .background(
                         color = Color.White,
