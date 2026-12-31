@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
+import com.jellycine.ui.components.common.StatusBarScrim
 import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.ui.theme.glassSurface
@@ -221,14 +222,34 @@ fun DashboardShell(
                         transformOrigin = TransformOrigin.Center
                     ),
                 transitionSpec = {
-                    fadeIn(tween(220, easing = FastOutSlowInEasing)) togetherWith
-                        fadeOut(tween(180, easing = FastOutSlowInEasing))
+                    // No crossfade: the outgoing tab must not show
+                    // through the incoming one (ghosting). It is
+                    // removed at once and the incoming tab fades in
+                    // over the opaque canvas below.
+                    fadeIn(tween(200, easing = FastOutSlowInEasing)) togetherWith
+                        ExitTransition.None
                 },
                 label = "dashboard_tabs"
             ) { route ->
-                stateHolder.SaveableStateProvider(route) {
-                    scope.content(route)
+                // Every destination gets its own opaque canvas fill,
+                // so no tab can render semi-transparent over another
+                // even if its root layout has no background.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(JellyTokens.Canvas)
+                ) {
+                    stateHolder.SaveableStateProvider(route) {
+                        scope.content(route)
+                    }
                 }
+            }
+
+            // Phone only: keep scrolled content (hero, All/Movies/TV
+            // chips, Libraries) from sliding under the status icons.
+            // The tablet sidebar layout is unchanged.
+            if (!useSidebar) {
+                StatusBarScrim()
             }
 
             scope.overlay()

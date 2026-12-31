@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,6 +59,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.resources.*
+import com.jellycine.ui.components.common.containerHeightDp
+import com.jellycine.ui.components.common.containerWidthDp
 import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.ui.theme.glassSurface
@@ -64,6 +68,24 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 val DashboardNavigationBarHeight = 68.dp
+
+/**
+ * Bottom content clearance for tab screens: floating pill height +
+ * its 16dp bottom margin + 16dp breathing room + the gesture-bar
+ * inset, so the last row scrolls fully clear of the pill. In the
+ * >=600dp sidebar layout (see DashboardShell) there is no bottom
+ * pill, so only breathing room + inset remain. Callers that already
+ * apply a Scaffold innerPadding (which includes the navigation-bar
+ * inset) must subtract that bottom padding to avoid counting the
+ * gesture inset twice.
+ */
+@Composable
+fun dashboardBottomClearance(): Dp {
+    val useSidebar = containerWidthDp() >= 600.dp && containerHeightDp() >= 600.dp
+    val pillClearance = if (useSidebar) 0.dp else DashboardNavigationBarHeight + 16.dp
+    return pillClearance + 16.dp +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+}
 
 /**
  * Stage 4 phone navigation: a floating, full-pill frosted-glass bar
@@ -137,6 +159,7 @@ fun DashboardNavigationBar(
                     shape = JellyShapes.Pill,
                     fill = JellyTokens.GlassFill
                 )
+                .clip(JellyShapes.Pill)
         ) {
             val innerPadding = 6.dp
             val slotWidth = (maxWidth - innerPadding * 2) / destinations.size
@@ -163,9 +186,9 @@ fun DashboardNavigationBar(
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = indicatorOffset * indicatorSign)
-                    .width(slotWidth)
-                    .height(54.dp)
+                    .offset(x = (indicatorOffset + 2.dp) * indicatorSign)
+                    .width((slotWidth - 4.dp).coerceAtLeast(0.dp))
+                    .height(48.dp)
                     .alpha(indicatorAlpha)
                     .background(
                         color = Color.White,
