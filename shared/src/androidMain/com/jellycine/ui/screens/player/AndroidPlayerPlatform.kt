@@ -58,9 +58,9 @@ class AndroidPlayerPlatform(context: Context) : PlayerPlatform {
         // entry keeps the existing portrait pin instead of silently
         // un-pinning under the player that set it.
         act.requestedOrientation = if (portraitPinned) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         } else {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
         // Let the video and scrims extend into the punch-hole area on
         // the short edges; the overlay keeps its controls clear via
@@ -114,9 +114,9 @@ class AndroidPlayerPlatform(context: Context) : PlayerPlatform {
         if (activePlayerCount == 0) return
         portraitPinned = portrait
         act.requestedOrientation = if (portrait) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         } else {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
     }
 
