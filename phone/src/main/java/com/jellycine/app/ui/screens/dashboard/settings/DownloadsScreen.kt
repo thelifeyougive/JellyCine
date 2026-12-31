@@ -89,6 +89,7 @@ import com.jellycine.data.repository.MediaRepository
 import com.jellycine.data.repository.MediaRepositoryProvider
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import com.jellycine.ui.theme.AppColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -273,10 +274,21 @@ fun DownloadsScreen(
             )
         }
     ) { innerPadding ->
+        // Embedded (offline home tab) this sits under the floating
+        // nav pill, so lists need dashboardBottomClearance(); the
+        // standalone route has no pill and keeps its original
+        // padding. innerPadding already carries the navigation-bar
+        // inset included in the clearance, so subtract it.
+        val embeddedBottomPadding = if (embedded) {
+            maxOf(dashboardBottomClearance() - innerPadding.calculateBottomPadding(), 16.dp)
+        } else {
+            null
+        }
         when {
             showDownloadSettings -> {
                 DownloadSettingsContent(
                     innerPadding = innerPadding,
+                    bottomPadding = embeddedBottomPadding ?: 96.dp,
                     storageBehavior = storageBehavior,
                     deviceDownloadsTreeUri = deviceDownloadsTreeUri,
                     maxConcurrentDownloads = maxConcurrentDownloads,
@@ -316,6 +328,7 @@ fun DownloadsScreen(
             selectedSeries != null -> {
                 SeriesDetailContent(
                     innerPadding = innerPadding,
+                    bottomPadding = embeddedBottomPadding ?: 24.dp,
                     group = selectedSeries,
                     mediaRepository = mediaRepository,
                     deletingState = deletingState,
@@ -328,6 +341,7 @@ fun DownloadsScreen(
             else -> {
                 DownloadsRootContent(
                     innerPadding = innerPadding,
+                    bottomPadding = embeddedBottomPadding ?: 24.dp,
                     seriesGroups = seriesGroups,
                     movieEntries = movieEntries,
                     mediaRepository = mediaRepository,
@@ -370,6 +384,7 @@ private fun EmptyDownloadsState(innerPadding: PaddingValues) {
 @Composable
 private fun DownloadSettingsContent(
     innerPadding: PaddingValues,
+    bottomPadding: Dp,
     storageBehavior: DownloadStorageBehavior,
     deviceDownloadsTreeUri: String?,
     maxConcurrentDownloads: Int,
@@ -388,7 +403,7 @@ private fun DownloadSettingsContent(
             .padding(innerPadding)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(bottom = 96.dp)
+        contentPadding = PaddingValues(bottom = bottomPadding)
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -801,6 +816,7 @@ private fun hasLegacyDownloadsPermission(context: android.content.Context): Bool
 @Composable
 private fun DownloadsRootContent(
     innerPadding: PaddingValues,
+    bottomPadding: Dp,
     seriesGroups: List<OfflineSeriesGroup>,
     movieEntries: List<TrackedDownload>,
     mediaRepository: MediaRepository,
@@ -817,7 +833,7 @@ private fun DownloadsRootContent(
             .padding(innerPadding)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
+        contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding)
     ) {
         if (seriesGroups.isNotEmpty()) {
             item { SectionLabel(stringResource(R.string.tv_shows)) }
@@ -1136,6 +1152,7 @@ private fun DownloadMediaRow(
 @Composable
 private fun SeriesDetailContent(
     innerPadding: PaddingValues,
+    bottomPadding: Dp,
     group: OfflineSeriesGroup,
     mediaRepository: MediaRepository,
     deletingState: Map<String, Boolean>,
@@ -1150,7 +1167,7 @@ private fun SeriesDetailContent(
             .padding(innerPadding)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
+        contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding)
     ) {
         itemsIndexed(
             items = group.seasons,

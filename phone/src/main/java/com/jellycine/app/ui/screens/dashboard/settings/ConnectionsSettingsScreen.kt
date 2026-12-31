@@ -27,6 +27,7 @@ import com.jellycine.ui.components.common.AmoledDialogFrame
 import com.jellycine.player.discord.DiscordRpcManager
 import com.jellycine.shared.R
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,12 +143,9 @@ private fun DiscordConnectionCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        ),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+        border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
+        shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
