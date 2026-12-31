@@ -4,13 +4,13 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +28,8 @@ import com.jellycine.util.image.JellyfinPosterImage
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 
 class DetailContentState(
     val item: BaseItemDto,
@@ -703,7 +705,10 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
         screenWidthDp = screenWidthDp,
         screenHeightDp = screenHeightDp
     )
-    val detailActionButtonHeight = if (useTabletBackdropLayout) 40.dp else 46.dp
+    val detailActionButtonHeight = if (useTabletBackdropLayout) 40.dp else 52.dp
+    // Phone: content rides in a 28dp top-rounded sheet over the backdrop
+    // header. Tablet backdrop layout keeps its full-bleed treatment.
+    val useDetailSheet = !useTabletBackdropLayout
     val contentFadeStart = if (useTabletBackdropLayout && layout.backdropHeight.value > 0f) {
         (
             ((layout.contentTopPadding + layout.logoContainerHeight) - 56.dp).value /
@@ -747,7 +752,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(JellyTokens.Canvas)
     ) {
         if (useTabletBackdropLayout) {
             DetailBackdropHero(
@@ -774,7 +779,7 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
             state = detailListState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (useTabletBackdropLayout) Color.Transparent else Color.Black),
+                .background(if (useTabletBackdropLayout) Color.Transparent else JellyTokens.Canvas),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
@@ -806,9 +811,26 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = layout.horizontalPadding)
-                        .padding(top = layout.contentTopPadding)
                         .offset(y = layout.headerOffset)
+                        .then(
+                            if (useDetailSheet) {
+                                Modifier
+                                    .clip(JellyShapes.DetailSheet)
+                                    .background(JellyTokens.ElevatedSurface)
+                                    .border(
+                                        width = JellyTokens.GlassStrokeWidth,
+                                        color = JellyTokens.GlassStroke,
+                                        shape = JellyShapes.DetailSheet
+                                    )
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .padding(horizontal = layout.horizontalPadding)
+                        .padding(
+                            top = layout.contentTopPadding + if (useDetailSheet) 14.dp else 0.dp,
+                            bottom = if (useDetailSheet) 8.dp else 0.dp
+                        )
                 ) {
                     Column(
                         modifier = if (layout.contentMaxWidth != null) {
@@ -819,6 +841,22 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                             Modifier.fillMaxWidth()
                         }
                     ) {
+                        if (useDetailSheet) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(40.dp)
+                                        .height(4.dp)
+                                        .clip(JellyShapes.Pill)
+                                        .background(JellyTokens.GlassStroke)
+                                )
+                            }
+                        }
                         if (reserveLogoSpace || showTitleFallback) {
                             Box(
                                 modifier = Modifier
@@ -931,16 +969,19 @@ internal fun DefaultDetailLayout(state: DetailContentState) = with(state) {
                             val officialRatingLabel =
                                 item.officialRating?.takeIf { it.isNotBlank() } ?: "NR"
                             Surface(
-                                color = Color.Transparent,
-                                shape = RoundedCornerShape(5.dp),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f))
+                                color = JellyTokens.GlassFillSoft,
+                                shape = JellyShapes.Pill,
+                                border = BorderStroke(
+                                    JellyTokens.GlassStrokeWidth,
+                                    JellyTokens.GlassStroke
+                                )
                             ) {
                                 Text(
                                     text = officialRatingLabel,
                                     fontSize = 13.sp,
                                     color = Color.White.copy(alpha = 0.9f),
                                     fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                                     maxLines = 1
                                 )
                             }
@@ -1275,8 +1316,8 @@ private fun DetailActionsOverlay(
             .padding(top = 10.dp, end = 14.dp),
         progress = progress,
         height = 40.dp,
-        shape = RoundedCornerShape(20.dp),
-        containerColor = Color.Black.copy(alpha = 0.42f)
+        shape = JellyShapes.Pill,
+        containerColor = JellyTokens.GlassFillStrong
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),

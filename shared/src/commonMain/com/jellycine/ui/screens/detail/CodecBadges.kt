@@ -1,10 +1,10 @@
 package com.jellycine.ui.screens.detail
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,7 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.data.model.MediaStream
 import com.jellycine.detail.CodecCapabilityManager
-import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 
 data class CodecBadgeState(
     val has4K: Boolean = false,
@@ -156,13 +157,14 @@ fun CapabilityBadge(
     customIconTint: Color? = null
 ) {
     Surface(
-        color = AppColors.Surface,
-        shape = RoundedCornerShape(6.dp)
+        color = JellyTokens.GlassFill,
+        shape = JellyShapes.Pill,
+        border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         ) {
             when {
                 customIcon != null -> {

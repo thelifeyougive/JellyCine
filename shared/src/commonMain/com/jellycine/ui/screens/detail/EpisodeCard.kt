@@ -1,6 +1,7 @@
 package com.jellycine.ui.screens.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -25,7 +26,10 @@ import com.jellycine.ui.components.common.ShimmerEffect
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.detail.CodecUtils
+import com.jellycine.ui.components.common.playbackFraction
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,13 +52,21 @@ fun EpisodeCard(
         )
     }
 
+    val resumeProgress = episode.playbackFraction()
+
     AnimatedCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = JellyTokens.GlassStrokeWidth,
+                color = JellyTokens.GlassStroke,
+                shape = JellyShapes.LandscapeCard
+            ),
         colors = CardDefaults.cardColors(
-            containerColor = AppColors.Surface
+            containerColor = JellyTokens.GlassFillSoft
         ),
-        shape = RoundedCornerShape(12.dp)
+        shape = JellyShapes.LandscapeCard
     ) {
         Row(
             modifier = Modifier
@@ -67,7 +79,7 @@ fun EpisodeCard(
                 modifier = Modifier
                     .width(120.dp)
                     .height(68.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(12.dp))
             ) {
                 if (episodeImageUrl != null && !hasImageLoadError) {
                     JellyfinPosterImage(
@@ -102,8 +114,8 @@ fun EpisodeCard(
                 ) {
                     Surface(
                         modifier = Modifier.size(32.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color.Black.copy(alpha = 0.7f)
+                        shape = JellyShapes.Pill,
+                        color = JellyTokens.PrimaryButtonFill
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -112,7 +124,7 @@ fun EpisodeCard(
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = "Play",
-                                tint = Color.White,
+                                tint = JellyTokens.PrimaryButtonText,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -129,8 +141,8 @@ fun EpisodeCard(
                         ) {
                             Surface(
                                 modifier = Modifier.size(20.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                color = AppColors.Success
+                                shape = JellyShapes.Pill,
+                                color = JellyTokens.PrimaryButtonFill
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -139,12 +151,30 @@ fun EpisodeCard(
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = "Watched",
-                                        tint = Color.White,
+                                        tint = JellyTokens.PrimaryButtonText,
                                         modifier = Modifier.size(12.dp)
                                     )
                                 }
                             }
                         }
+                    }
+                }
+
+                // Slim resume progress along the thumbnail's bottom edge
+                if (resumeProgress > 0f && resumeProgress < 1f) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(Color.White.copy(alpha = 0.25f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(resumeProgress)
+                                .fillMaxHeight()
+                                .background(JellyTokens.Accent)
+                        )
                     }
                 }
             }
@@ -164,7 +194,7 @@ fun EpisodeCard(
                             text = "$episodeNumber.",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = AppColors.Cyan
+                            color = JellyTokens.TextSecondary
                         )
                     }
 
@@ -224,12 +254,18 @@ fun EpisodeCardSkeleton(
     modifier: Modifier = Modifier
 ) {
     AnimatedCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                width = JellyTokens.GlassStrokeWidth,
+                color = JellyTokens.GlassStroke,
+                shape = JellyShapes.LandscapeCard
+            ),
         enabled = false,
         colors = CardDefaults.cardColors(
-            containerColor = AppColors.Surface
+            containerColor = JellyTokens.GlassFillSoft
         ),
-        shape = RoundedCornerShape(12.dp)
+        shape = JellyShapes.LandscapeCard
     ) {
         Row(
             modifier = Modifier
@@ -242,7 +278,7 @@ fun EpisodeCardSkeleton(
                 modifier = Modifier
                     .width(120.dp)
                     .height(68.dp),
-                cornerRadius = 8f
+                cornerRadius = 12f
             )
 
             // Content skeleton
