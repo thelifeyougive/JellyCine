@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 fun BoxScope.StatusBarScrim() {
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (statusTop <= 0.dp) return
-    val tail = 12.dp
+    val tail = 16.dp
     Box(
         modifier = Modifier
             .align(Alignment.TopCenter)
@@ -42,8 +42,11 @@ fun BoxScope.StatusBarScrim() {
             .height(statusTop + tail)
             .background(
                 Brush.verticalGradient(
-                    0f to Color(0xFF050507).copy(alpha = 0.96f),
-                    (statusTop / (statusTop + tail)) to Color(0xFF050507).copy(alpha = 0.92f),
+                    // Fully opaque across the whole status-bar strip:
+                    // a 0.92-alpha gradient let chips/posters show
+                    // through under the status icons on device.
+                    0f to Color(0xFF050507),
+                    (statusTop / (statusTop + tail)) to Color(0xFF050507),
                     1f to Color.Transparent
                 )
             )
