@@ -1,6 +1,9 @@
 package com.jellycine.app.ui.screens.detail
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.interaction.InteractionSource
@@ -13,6 +16,7 @@ import androidx.compose.ui.layout.*
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.unit.dp
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.theme.JellyTokens
 import kotlin.math.roundToInt
 import kotlinx.coroutines.*
 
@@ -66,7 +70,7 @@ internal open class TvCardFocusStyle : CardFocusStyle {
     override fun card(shape: Shape): CardFocusModifiers {
         var focused by remember { mutableStateOf(false) }
         val requester = remember { FocusRequester() }
-        val lift = focusLift(focused, scale = 1.04f)
+        val lift = focusLift(focused, scale = JellyTokens.FocusScale)
         return CardFocusModifiers(
             container = Modifier
                 .zIndex(if (focused) 1f else 0f)
@@ -75,7 +79,17 @@ internal open class TvCardFocusStyle : CardFocusStyle {
                     focused = it.hasFocus
                     if (it.hasFocus) focusedCard = requester
                 },
-            art = lift.border(3.dp, if (focused) Color.White else Color.Transparent, shape)
+            art = lift
+                .shadow(
+                    elevation = if (focused) JellyTokens.FocusElevation else 0.dp,
+                    shape = shape,
+                    clip = false
+                )
+                .border(
+                    JellyTokens.FocusStrokeWidth,
+                    if (focused) JellyTokens.FocusStroke else Color.Transparent,
+                    shape
+                )
         )
     }
 }
@@ -125,7 +139,14 @@ internal fun Modifier.focusRow(fallback: FocusRequester) =
 
 @Composable
 internal fun focusLift(focused: Boolean, scale: Float = 1.06f): Modifier {
-    val animatedScale by animateFloatAsState(targetValue = if (focused) scale else 1f)
+    val animatedScale by animateFloatAsState(
+        targetValue = if (focused) scale else 1f,
+        animationSpec = tween(
+            durationMillis = JellyTokens.FocusAnimationMillis,
+            easing = FastOutSlowInEasing
+        ),
+        label = "tv_focus_lift"
+    )
     return Modifier.graphicsLayer {
         scaleX = animatedScale
         scaleY = animatedScale
