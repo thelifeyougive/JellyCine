@@ -26,4 +26,20 @@ interface PlayerPlatform {
 
     /** Switch the display to an HDR color mode; false restores the previous mode. */
     fun setHdrMode(enabled: Boolean)
+
+    /**
+     * Whether [setPortraitOrientation] actually rotates the player.
+     * Hosts without an orientation lock (iOS) keep the default and the
+     * overlay hides its Orientation row instead of offering a no-op.
+     */
+    val supportsOrientationToggle: Boolean
+        get() = false
+
+    /**
+     * User override of the landscape lock from [enterPlayerMode]:
+     * true pins portrait (e.g. for 9:16 video), false returns to
+     * sensor landscape. [exitPlayerMode] still restores whatever
+     * orientation the host had before the player opened.
+     */
+    fun setPortraitOrientation(portrait: Boolean) = Unit
 }

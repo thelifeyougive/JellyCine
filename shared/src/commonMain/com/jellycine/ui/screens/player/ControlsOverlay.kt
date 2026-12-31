@@ -103,7 +103,14 @@ fun ControlsOverlay(
     volumeLevel: Float? = null,
     onVolumeChange: ((Float) -> Unit)? = null,
     brightnessLevel: Float? = null,
-    onBrightnessChange: ((Float) -> Unit)? = null
+    onBrightnessChange: ((Float) -> Unit)? = null,
+    // Orientation override for the settings sheet (next to Aspect
+    // Ratio): the host forces landscape on player entry, this lets
+    // the user pin portrait instead (e.g. 9:16 video). Null callback
+    // = host can't lock orientation, row hidden. The lock button
+    // stays controls-only and is unaffected.
+    portraitOrientation: Boolean = false,
+    onToggleOrientation: (() -> Unit)? = null
 ) {
     val context = LocalPlatformContext.current
     var scrubPreviewProgress by remember { mutableStateOf<Float?>(null) }
@@ -155,11 +162,15 @@ fun ControlsOverlay(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val narrowWidth = maxWidth < 560.dp
-        // Top / bottom gradient scrims
+        // Top / bottom gradient scrims: full width edge-to-edge
+        // (including under the landscape cutout), heights capped as a
+        // fraction of the frame so in landscape (~360dp tall) they
+        // don't overlap and darken the whole picture; portrait keeps
+        // the original 150/240dp.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(150.dp)
+                .height(minOf(150.dp, maxHeight * 0.35f))
                 .align(Alignment.TopCenter)
                 .background(
                     Brush.verticalGradient(
@@ -170,7 +181,7 @@ fun ControlsOverlay(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(minOf(240.dp, maxHeight * 0.55f))
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
@@ -183,7 +194,14 @@ fun ControlsOverlay(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+                // In landscape the punch-hole cutout sits on a side
+                // edge, not the top: inset horizontally as well so
+                // back/title/volume (and the unlock button) clear it.
+                .windowInsetsPadding(
+                    WindowInsets.displayCutout.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                    )
+                )
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp)
                 .align(Alignment.TopCenter),
             verticalAlignment = Alignment.CenterVertically
@@ -265,6 +283,11 @@ fun ControlsOverlay(
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
+                    // Clear the cutout when it's on the end edge
+                    // (landscape rotated the other way).
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.End)
+                    )
                     .padding(end = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -408,6 +431,11 @@ fun ControlsOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
+                    // Title/icon row/seek/timestamps also clear the
+                    // side cutout in landscape, not just the nav bar.
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                    )
                     .padding(
                         start = if (narrowWidth) 16.dp else 24.dp,
                         end = if (narrowWidth) 16.dp else 24.dp,
@@ -657,6 +685,17 @@ fun ControlsOverlay(
                     value = aspectRatioMode.ifBlank { "Fit" },
                     onClick = { onCycleAspectRatio() }
                 )
+                // Player entry forces landscape; this pins portrait
+                // instead (9:16 video) or returns to landscape. Sheet
+                // stays open across the rotation, like Aspect Ratio,
+                // so the new value is visible as the row value.
+                if (onToggleOrientation != null) {
+                    SheetRow(
+                        label = "Orientation",
+                        value = if (portraitOrientation) "Portrait" else "Landscape",
+                        onClick = { onToggleOrientation() }
+                    )
+                }
                 if (showPlaybackSettingsButton) {
                     SheetRow(
                         label = playbackSettingsLabel,
@@ -863,6 +902,12 @@ private fun BoxScope.PlayerSheet(
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
+            // Rotating with the sheet open (Orientation row) moves
+            // the cutout to a side edge; keep the sheet clear of it.
+            // Height cap + scroll already handle the shorter frame.
+            .windowInsetsPadding(
+                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+            )
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .background(
                 color = JellyTokens.ElevatedSurface.copy(alpha = 0.97f),

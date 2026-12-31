@@ -86,6 +86,13 @@ fun PlayerContent(
     // Settings/chapters sheets owned by ControlsOverlay; while open the
     // controls must not auto-hide out from under the sheet.
     var isSheetOpen by remember { mutableStateOf(false) }
+    // User override of the platform's landscape lock (settings sheet
+    // Orientation row, e.g. portrait for 9:16 video). Kept for the
+    // whole player session (including in-place episode switches, so
+    // the label never disagrees with the actual orientation); a fresh
+    // player entry starts in forced landscape again, and the platform
+    // restores the pre-player orientation on exit regardless.
+    var portraitOrientation by remember { mutableStateOf(false) }
     // Bumped when a panel/sheet/MediaInfo opens so a pending single
     // tap (still inside the double-tap window) cannot toggle the
     // controls out from under the freshly opened surface.
@@ -478,6 +485,18 @@ fun PlayerContent(
                     isSheetOpen = open
                     resetAutoHideTimer()
                 }
+            },
+            portraitOrientation = portraitOrientation,
+            // Null on hosts that can't lock orientation (iOS) so the
+            // overlay hides the Orientation row instead of a no-op.
+            onToggleOrientation = if (platform.supportsOrientationToggle) {
+                {
+                    portraitOrientation = !portraitOrientation
+                    platform.setPortraitOrientation(portraitOrientation)
+                    resetAutoHideTimer()
+                }
+            } else {
+                null
             }
         )
 
@@ -579,7 +598,9 @@ internal fun BoxScope.PlayerOverlayHost(
     isPanelOpen: Boolean = false,
     showMediaInfo: Boolean = false,
     playbackSettingsLabel: String = "Quality",
-    playbackSettingsValue: String = ""
+    playbackSettingsValue: String = "",
+    portraitOrientation: Boolean = false,
+    onToggleOrientation: (() -> Unit)? = null
 ) {
     val promptsBlocked = isSheetOpen || isPanelOpen || showMediaInfo
     var nextEpisodeButtonProgress by remember(
@@ -706,7 +727,9 @@ internal fun BoxScope.PlayerOverlayHost(
             onVolumeChange = onVolumeLevelChange,
             brightnessLevel = playerBrightness,
             onBrightnessChange = onBrightnessLevelChange,
-            onSheetOpenChange = onSheetOpenChange
+            onSheetOpenChange = onSheetOpenChange,
+            portraitOrientation = portraitOrientation,
+            onToggleOrientation = onToggleOrientation
         )
     }
 
@@ -718,6 +741,14 @@ internal fun BoxScope.PlayerOverlayHost(
         exit = fadeOut(),
         modifier = Modifier
             .align(Alignment.BottomEnd)
+            // Keep the prompt clear of the landscape punch-hole cutout
+            // and gesture bar on the end/bottom edges.
+            .windowInsetsPadding(
+                WindowInsets.displayCutout.only(WindowInsetsSides.End)
+            )
+            .windowInsetsPadding(
+                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+            )
             .padding(end = 24.dp, bottom = 28.dp)
     ) {
         FilledTonalButton(
@@ -758,6 +789,14 @@ internal fun BoxScope.PlayerOverlayHost(
         exit = fadeOut(),
         modifier = Modifier
             .align(Alignment.BottomEnd)
+            // Keep the prompt clear of the landscape punch-hole cutout
+            // and gesture bar on the end/bottom edges.
+            .windowInsetsPadding(
+                WindowInsets.displayCutout.only(WindowInsetsSides.End)
+            )
+            .windowInsetsPadding(
+                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+            )
             .padding(end = 24.dp, bottom = 28.dp)
     ) {
         Row(
