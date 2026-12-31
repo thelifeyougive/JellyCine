@@ -203,7 +203,11 @@ internal fun ScreenTime(
             TvSidebarRail(
                 destinations = remember { onlineDestinations() },
                 currentRoute = DashboardDestination.Memory.route,
-                onMoveRight = { runCatching { contentFocus.requestFocus() } },
+                // Consume D-pad Down only if focus actually moved
+                // into the content (requestFocus reports success).
+                onMoveDown = {
+                    runCatching { contentFocus.requestFocus() }.getOrDefault(false)
+                },
                 onDestinationSelected = onDestinationSelected,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
