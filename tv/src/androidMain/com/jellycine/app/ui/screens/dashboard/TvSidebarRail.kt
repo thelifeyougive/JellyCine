@@ -30,9 +30,10 @@ import com.jellycine.ui.theme.glassSurface
 /**
  * Stage 3: the expanding left rail is replaced by a centered floating
  * top pill nav. The composable name, destination set, entry
- * FocusRequester contract and onMoveRight (= move focus into content,
- * now triggered by D-pad Down) are preserved so DashboardContainer and
- * return-focus plumbing keep working unchanged.
+ * FocusRequester contract is preserved so DashboardContainer and
+ * return-focus plumbing keep working unchanged. D-pad Down moves
+ * focus into content via onMoveDown, consumed only when it reports
+ * success; onMoveRight remains only as a legacy fallback.
  */
 internal val TvNavInset = 32.dp
 
@@ -133,11 +134,11 @@ internal fun TvSidebarRail(
     destinations: List<DashboardDestination>,
     currentRoute: String,
     entryFocusRequester: FocusRequester? = null,
-    onMoveRight: () -> Unit,
-    // When supplied, D-pad Down is consumed only if this returns true
-    // (focus actually moved into content). Legacy callers that only
-    // pass onMoveRight keep the old always-consume behaviour, since
-    // changing onMoveRight's type would break those call sites.
+    // Legacy fallback, kept so existing callers still compile; new
+    // callers pass onMoveDown instead.
+    onMoveRight: () -> Unit = {},
+    // D-pad Down is consumed only if this returns true (focus
+    // actually moved into content).
     onMoveDown: (() -> Boolean)? = null,
     onDestinationSelected: (DashboardDestination) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit = {},
