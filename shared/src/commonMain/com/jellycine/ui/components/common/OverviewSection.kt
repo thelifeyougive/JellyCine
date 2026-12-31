@@ -9,7 +9,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jellycine.ui.theme.AppColors
 
 @Composable
 fun OverviewSection(
@@ -71,7 +70,7 @@ fun OverviewSection(
                         onClick = { showFullOverview = !showFullOverview },
                         modifier = Modifier.padding(top = 8.dp),
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = AppColors.Accent
+                            contentColor = Color.White
                         )
                     ) {
                         Text(
