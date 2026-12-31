@@ -185,7 +185,7 @@ private fun ContentWrapper(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color(0xFF050507))
     ) {
         content()
     }
