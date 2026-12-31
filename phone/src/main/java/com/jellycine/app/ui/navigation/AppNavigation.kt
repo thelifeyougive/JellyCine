@@ -1,7 +1,9 @@
 package com.jellycine.app.ui.navigation
 
 import com.jellycine.data.model.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,13 +25,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.delay
 
-// Pure Animation helpers - no sliding, only fade with content transforms
+// No-ghost transitions: the outgoing destination is removed at once
+// (ExitTransition.None) and the incoming one fades in over the
+// NavHost's opaque canvas. The old simultaneous fadeIn+fadeOut left
+// both screens semi-transparent, so the previous screen showed
+// through the incoming one (Settings over Home, detail/search/
+// Networks/Memory ghosting). Durations are capped so navigation
+// never lingers half-transparent.
 private fun textTransition(duration: Int = 400): EnterTransition {
-    return fadeIn(animationSpec = tween(duration, easing = FastOutSlowInEasing))
+    return fadeIn(
+        animationSpec = tween(duration.coerceAtMost(220), easing = FastOutSlowInEasing)
+    )
 }
 
+@Suppress("UNUSED_PARAMETER") // duration kept for call-site compatibility
 private fun textExitTransition(duration: Int = 300): ExitTransition {
-    return fadeOut(animationSpec = tween(duration, easing = LinearOutSlowInEasing))
+    return ExitTransition.None
 }
 
 @UnstableApi
@@ -51,7 +62,7 @@ fun AppNavigation() {
     NavHost(
         navController = navController,
         startDestination = startDestination!!,
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize().background(Color(0xFF050507))
     ) {
             composable(
                 "splash",
