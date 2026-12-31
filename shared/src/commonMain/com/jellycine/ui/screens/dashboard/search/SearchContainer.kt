@@ -3,6 +3,8 @@ package com.jellycine.ui.screens.dashboard.search
 import androidx.compose.foundation.text.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -12,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,7 +26,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.data.model.*
+import com.jellycine.data.util.currentTimeMillis
 import com.jellycine.data.repository.*
+import com.jellycine.ui.components.common.containerHeightDp
+import com.jellycine.ui.components.common.containerWidthDp
+import com.jellycine.ui.components.common.isTabletScreen
 import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.util.*
@@ -169,7 +176,10 @@ fun SearchContainer(
     modifier: Modifier = Modifier,
     seerr: SearchSeerrSource? = null,
     onNavigateToDetail: (BaseItemDto) -> Unit = {},
-    onCancel: () -> Unit = {}
+    onCancel: () -> Unit = {},
+    // Opens real genre browse (ViewAll seeded with the genre), never a
+    // title text search. Hosts wire this to their genre destination.
+    onGenreClick: (String) -> Unit = {}
 ) {
     val viewModel: SearchViewModel = viewModel { SearchViewModel(mediaRepository, authRepository, seerr) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -225,20 +235,55 @@ fun SearchContainer(
             }
         } else {
             val showSeerrDiscovery = uiState.showsSeerrDiscovery(selectedDiscoveryTab)
-            ImmersiveSection(
-                mediaRepository = mediaRepository,
-                movies = if (showSeerrDiscovery) uiState.seerrDiscoveryItems else uiState.suggestions,
-                isLoading = if (showSeerrDiscovery) uiState.seerrDiscoveryLoading else uiState.SuggestionsLoading,
-                onItemClick = { item ->
-                    onNavigateToDetail(item.withJellyfinNavigationId())
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 20.dp),
-                discoveryTabs = uiState.discoveryTabs,
-                selectedDiscoveryTab = selectedDiscoveryTab,
-                onDiscoveryTabClick = viewModel::selectDiscoveryTab
-            )
+            // Genre tiles from already-loaded suggestions (no extra API).
+            // Skipped when Seerr discovery tabs occupy the strip (more
+            // than the lone Suggestions chip), on tablet layouts whose
+            // carousel geometry is absolute, and on short screens where
+            // the carousel would be squeezed. Tiles live in normal flow
+            // below the search bar, so they cover neither it nor the
+            // Suggestions chip (which renders inside the section below).
+            val genres = remember(uiState.suggestions) {
+                uiState.suggestions
+                    .flatMap { it.genres.orEmpty() }
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .take(8)
+            }
+            val showGenreTiles = genres.isNotEmpty() &&
+                uiState.discoveryTabs.size <= 1 &&
+                !showSeerrDiscovery &&
+                containerHeightDp() >= 600.dp &&
+                !isTabletScreen(containerWidthDp(), containerHeightDp())
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (showGenreTiles) {
+                    SearchGenreTiles(
+                        genres = genres,
+                        onGenreClick = onGenreClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(top = 72.dp, bottom = 4.dp)
+                    )
+                }
+                ImmersiveSection(
+                    mediaRepository = mediaRepository,
+                    movies = if (showSeerrDiscovery) uiState.seerrDiscoveryItems else uiState.suggestions,
+                    isLoading = if (showSeerrDiscovery) uiState.seerrDiscoveryLoading else uiState.SuggestionsLoading,
+                    onItemClick = { item ->
+                        onNavigateToDetail(item.withJellyfinNavigationId())
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = if (showGenreTiles) 0.dp else 20.dp),
+                    discoveryTabs = uiState.discoveryTabs,
+                    selectedDiscoveryTab = selectedDiscoveryTab,
+                    onDiscoveryTabClick = viewModel::selectDiscoveryTab,
+                    fillAvailableHeight = true,
+                    compactTopReserve = showGenreTiles
+                )
+            }
         }
 
         if (isSearchActive) {
@@ -264,6 +309,74 @@ fun SearchContainer(
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         )
+    }
+}
+
+private val SearchGenreGradients = listOf(
+    listOf(Color(0xFF7C3AED), Color(0xFF2563EB)),
+    listOf(Color(0xFFDB2777), Color(0xFFF97316)),
+    listOf(Color(0xFF0D9488), Color(0xFF22C55E)),
+    listOf(Color(0xFF4F46E5), Color(0xFF9333EA)),
+    listOf(Color(0xFF0284C7), Color(0xFF06B6D4)),
+    listOf(Color(0xFFBE123C), Color(0xFFEC4899)),
+    listOf(Color(0xFFB45309), Color(0xFFF59E0B)),
+    listOf(Color(0xFF15803D), Color(0xFF84CC16))
+)
+
+/**
+ * Vibrant gradient genre tiles (18dp category radius, glass stroke).
+ * Tapping opens real genre browse via [onGenreClick]; the genre name is
+ * the accessible label, so no extra string resources are needed.
+ */
+@Composable
+private fun SearchGenreTiles(
+    genres: List<String>,
+    onGenreClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var lastClickMs by remember { mutableLongStateOf(0L) }
+    LazyRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp)
+    ) {
+        itemsIndexed(genres, key = { _, genre -> genre }) { index, genre ->
+            Box(
+                modifier = Modifier
+                    .width(132.dp)
+                    .height(64.dp)
+                    .clip(JellyShapes.CategoryTile)
+                    .background(
+                        brush = Brush.linearGradient(
+                            SearchGenreGradients[index % SearchGenreGradients.size]
+                        ),
+                        shape = JellyShapes.CategoryTile
+                    )
+                    .border(
+                        width = JellyTokens.GlassStrokeWidth,
+                        color = JellyTokens.GlassStroke,
+                        shape = JellyShapes.CategoryTile
+                    )
+                    .clickable(role = Role.Button) {
+                        val now = currentTimeMillis()
+                        if (now - lastClickMs >= 800L) {
+                            lastClickMs = now
+                            onGenreClick(genre)
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.BottomStart
+            ) {
+                Text(
+                    text = genre,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 

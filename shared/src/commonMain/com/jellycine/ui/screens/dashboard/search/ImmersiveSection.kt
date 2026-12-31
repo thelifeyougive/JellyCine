@@ -49,12 +49,19 @@ fun ImmersiveSection(
     discoveryTabs: List<SearchDiscoveryTab> = emptyList(),
     selectedDiscoveryTab: SearchDiscoveryTab? = null,
     onDiscoveryTabClick: (SearchDiscoveryTab) -> Unit = {},
-    placeholder: @Composable () -> Unit = { SuggestionsShimmer() },
+    // Phone genre tiles sit in normal flow above this section: fill the
+    // remaining height instead of the whole container, and shrink the
+    // top reserve (search bar + tiles already occupy it) so the
+    // discovery chip and carousel do not collide with them.
+    fillAvailableHeight: Boolean = false,
+    compactTopReserve: Boolean = false,
+    placeholder: @Composable () -> Unit = { SuggestionsShimmer(compactTopReserve = compactTopReserve) },
     stories: @Composable () -> Unit = {
         SuggestionsStoriesView(
             mediaRepository = mediaRepository,
             suggestions = movies,
-            onItemClick = onItemClick
+            onItemClick = onItemClick,
+            compactTopReserve = compactTopReserve
         )
     }
 ) {
@@ -169,7 +176,10 @@ fun ImmersiveSection(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(containerHeightDp())
+            .then(
+                if (fillAvailableHeight) Modifier.fillMaxHeight()
+                else Modifier.height(containerHeightDp())
+            )
     ) {
         if (isLoading || !isFirstImageReady) {
             placeholder()
@@ -181,8 +191,8 @@ fun ImmersiveSection(
             LazyRow(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(top = 60.dp),
+                    .then(if (compactTopReserve) Modifier else Modifier.statusBarsPadding())
+                    .padding(top = if (compactTopReserve) 8.dp else 60.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(horizontal = 24.dp)
             ) {
@@ -214,7 +224,7 @@ fun suggestionsShimmerBrush(): Brush {
 }
 
 @Composable
-private fun SuggestionsShimmer() {
+private fun SuggestionsShimmer(compactTopReserve: Boolean = false) {
     val brush = suggestionsShimmerBrush()
     if (isTabletScreen(containerWidthDp(), containerHeightDp())) {
         TabletShimmer(brush)
@@ -226,7 +236,10 @@ private fun SuggestionsShimmer() {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .padding(top = suggestionsPagerTopPadding(), bottom = suggestionsPagerBottomPadding()),
+                .padding(
+                    top = if (compactTopReserve) 52.dp else suggestionsPagerTopPadding(),
+                    bottom = suggestionsPagerBottomPadding()
+                ),
             contentAlignment = Alignment.Center
         ) {
             Box(Modifier.width(minOf(280.dp, maxHeight * 0.67f)).aspectRatio(0.67f).background(brush, RoundedCornerShape(20.dp)))

@@ -99,6 +99,9 @@ fun SuggestionsStoriesView(
     mediaRepository: MediaRepository,
     suggestions: List<BaseItemDto>,
     onItemClick: (BaseItemDto) -> Unit,
+    // Declared before the default lambdas below that reference it
+    // (Kotlin default values may only use earlier parameters).
+    compactTopReserve: Boolean = false,
     background: @Composable (BaseItemDto) -> Unit = { item ->
         if (isTabletScreen(containerWidthDp(), containerHeightDp())) {
             SuggestionBackdrop(item = item, mediaRepository = mediaRepository)
@@ -127,7 +130,8 @@ fun SuggestionsStoriesView(
                 suggestions = suggestions,
                 mediaRepository = mediaRepository,
                 onItemClick = onItemClick,
-                layout = layout
+                layout = layout,
+                compactTopReserve = compactTopReserve
             )
         }
     },
@@ -346,7 +350,8 @@ private fun SuggestionsPager(
     suggestions: List<BaseItemDto>,
     mediaRepository: MediaRepository,
     onItemClick: (BaseItemDto) -> Unit,
-    layout: TabletLayout?
+    layout: TabletLayout?,
+    compactTopReserve: Boolean = false
 ) {
     val itemCount = suggestions.size
     val currentItemIndex = pagerState.currentPage.mod(itemCount)
@@ -361,7 +366,12 @@ private fun SuggestionsPager(
             .height(it.carouselHeight)
     } ?: Modifier
         .fillMaxSize()
-        .padding(top = suggestionsPagerTopPadding(), bottom = suggestionsPagerBottomPadding())
+        .padding(
+            // Compact: search bar + genre tiles + discovery chip already
+            // sit above this section in normal flow; only clear the chip.
+            top = if (compactTopReserve) 52.dp else suggestionsPagerTopPadding(),
+            bottom = suggestionsPagerBottomPadding()
+        )
 
     HorizontalPager(
         state = pagerState,
