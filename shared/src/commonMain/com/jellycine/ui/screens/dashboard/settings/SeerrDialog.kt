@@ -164,8 +164,8 @@ fun SeerrConnectionDialog(
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = JellyBlue,
-                        contentColor = Color.White,
+                        containerColor = JellyTokens.PrimaryButtonFill,
+                        contentColor = JellyTokens.PrimaryButtonText,
                         disabledContainerColor = AppColors.Surface,
                         disabledContentColor = Color.White.copy(alpha = 0.4f)
                     )
@@ -173,7 +173,7 @@ fun SeerrConnectionDialog(
                     if (connectionState.status == SeerrConnectionStatus.CONNECTING) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = Color.White,
+                            color = JellyTokens.PrimaryButtonText,
                             strokeWidth = 2.dp
                         )
                     } else {
