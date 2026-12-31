@@ -79,7 +79,7 @@ internal fun Chip(
             .focusSurface(
                 shape = PillShape,
                 onClick = onClick,
-                focusBorder = if (selected) AppColors.Accent else Color.White
+                focusBorder = if (selected) Color.Black else Color.White
             )
             .background(if (selected) Color.White else AppColors.CardSurface)
             .padding(horizontal = 12.dp, vertical = 5.dp)
