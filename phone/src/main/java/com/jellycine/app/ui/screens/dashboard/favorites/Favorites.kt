@@ -27,7 +27,6 @@ import com.jellycine.shared.R
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.*
 import kotlinx.coroutines.*
-import com.jellycine.ui.theme.AppColors
 
 internal const val FAVORITES_VIEW_ALL_PARENT_ID =
     com.jellycine.ui.screens.dashboard.media.FAVORITES_VIEW_ALL_PARENT_ID
@@ -122,9 +121,9 @@ fun Favorites(
                             Button(
                                 onClick = { refreshKey++ },
                                 modifier = Modifier.padding(top = 20.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
                             ) {
-                                Text(text = stringResource(R.string.try_again), color = Color.White)
+                                Text(text = stringResource(R.string.try_again), color = Color.Black)
                             }
                         }
                     }
