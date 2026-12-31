@@ -37,15 +37,18 @@ import com.jellycine.player.core.ChapterMarker
 import com.jellycine.ui.screens.player.*
 import kotlin.math.roundToInt
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 
 private const val SEEK_BAR_HEIGHT_DP = 20
 private const val SEEK_STEP_FRACTION = 0.01f
 
 private val RemoteSeekTrackStyle = SeekTrackStyle(
-    trackColor = Color.White.copy(alpha = 0.20f),
-    bufferedColor = Color.White.copy(alpha = 0.33f),
-    playedColor = Color.White,
-    markerColor = Color.Black.copy(alpha = 0.66f),
+    trackColor = Color.White.copy(alpha = 0.28f),
+    bufferedColor = Color.White.copy(alpha = 0.45f),
+    playedColor = JellyTokens.Accent,
+    markerColor = JellyTokens.Canvas.copy(alpha = 0.75f),
     markerSpacing = 8.dp,
     markerStrokeWidth = 2.dp
 )
@@ -106,32 +109,67 @@ fun ControlsOverlay(
     val pillRowFocus = remember { FocusRequester() }
     val seekBarFocus = remember { FocusRequester() }
 
-    val overlayGradient = remember {
+    val topScrim = remember {
         Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = 0.80f),
-            0.30f to Color.Transparent,
-            0.54f to Color.Transparent,
-            0.78f to Color.Black.copy(alpha = 0.60f),
-            1f to Color.Black.copy(alpha = 0.93f)
+            0f to Color.Black.copy(alpha = 0.78f),
+            1f to Color.Transparent
+        )
+    }
+    val bottomScrim = remember {
+        Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.45f to Color.Black.copy(alpha = 0.55f),
+            1f to Color.Black.copy(alpha = 0.94f)
         )
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.25f))
-            .background(overlayGradient)
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        // Gradient scrims only: no pointer input, so they never block
+        // D-pad focus or the surface tap-to-toggle underneath.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(190.dp)
+                .background(topScrim)
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(300.dp)
+                .background(bottomScrim)
+        )
+
         PlayerTitle(
             title = title,
             mediaLogoUrl = mediaLogoUrl,
             seasonEpisodeLabel = seasonEpisodeLabel,
-            hdrLabel = hdrLabel,
-            isSpatialAudioEnabled = isSpatialAudioEnabled,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 48.dp, top = 30.dp)
+                .padding(start = 48.dp, top = 32.dp, end = 240.dp)
         )
+
+        if (hdrLabel != null || isSpatialAudioEnabled) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 48.dp, top = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (hdrLabel != null) {
+                    PlayerBadge(text = hdrLabel, color = JellyTokens.TextPrimary)
+                }
+                if (isSpatialAudioEnabled) {
+                    PlayerBadge(
+                        text = "Spatial Audio",
+                        color = AppColors.Green,
+                        icon = ImageVector.vectorResource(R.drawable.ic_spatial_audio)
+                    )
+                }
+            }
+        }
 
         val transportFocus = Modifier.focusProperties {
             up = promptFocusRequester
@@ -167,8 +205,8 @@ fun ControlsOverlay(
                     icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (isPlaying) "Pause" else "Play",
                     modifier = transportFocus.focusRequester(playPauseFocus),
-                    size = 70.dp,
-                    iconSize = 44.dp
+                    size = 68.dp,
+                    iconSize = 42.dp
                 )
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -231,14 +269,14 @@ fun ControlsOverlay(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TrackPill(
+                GlassPill(
                     label = stringResource(R.string.player_dialog_audio_title),
                     value = audioLabel,
                     hasChoices = false,
                     onClick = onShowAudioTrackSelection,
                     modifier = pill(PlayerControl.AUDIO, onShowAudioTrackSelection)
                 )
-                TrackPill(
+                GlassPill(
                     label = stringResource(R.string.player_dialog_subtitles_title),
                     value = subtitleLabel,
                     hasChoices = false,
@@ -246,7 +284,7 @@ fun ControlsOverlay(
                     modifier = pill(PlayerControl.SUBTITLES, onShowSubtitleTrackSelection)
                 )
                 if (showPlaybackSettingsButton) {
-                    TrackPill(
+                    GlassPill(
                         label = settingsLabel,
                         value = settingsValue,
                         hasChoices = false,
@@ -254,8 +292,8 @@ fun ControlsOverlay(
                         modifier = pill(PlayerControl.SETTINGS, onShowPlaybackSettings)
                     )
                 }
-                TrackPill(
-                    label = "Screen",
+                GlassPill(
+                    label = "Aspect",
                     value = aspectRatioLabel,
                     hasChoices = false,
                     onClick = onCycleAspectRatio,
@@ -293,8 +331,6 @@ private fun PlayerTitle(
     title: String,
     mediaLogoUrl: String?,
     seasonEpisodeLabel: String?,
-    hdrLabel: String?,
-    isSpatialAudioEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -308,7 +344,7 @@ private fun PlayerTitle(
     }
 
     Column(
-        modifier = modifier.widthIn(max = 560.dp),
+        modifier = modifier.widthIn(max = 640.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         if (logoRequest != null) {
@@ -318,49 +354,28 @@ private fun PlayerTitle(
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.CenterStart,
                 modifier = Modifier
-                    .height(32.dp)
-                    .widthIn(min = 32.dp, max = 220.dp)
+                    .height(38.dp)
+                    .widthIn(min = 38.dp, max = 260.dp)
             )
         } else if (title.isNotBlank()) {
             Text(
                 text = title,
                 color = Color.White,
-                fontSize = 26.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (!seasonEpisodeLabel.isNullOrBlank()) {
-                Text(
-                    text = seasonEpisodeLabel,
-                    color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-            }
-            if (hdrLabel != null) {
-                PlayerBadge(
-                    text = hdrLabel,
-                    color = Color.White,
-                    background = Color.White.copy(alpha = 0.12f)
-                )
-            }
-            if (isSpatialAudioEnabled) {
-                PlayerBadge(
-                    text = "Spatial Audio",
-                    color = AppColors.Green,
-                    background = AppColors.Green.copy(alpha = 0.19f),
-                    icon = ImageVector.vectorResource(R.drawable.ic_spatial_audio)
-                )
-            }
+        if (!seasonEpisodeLabel.isNullOrBlank()) {
+            Text(
+                text = seasonEpisodeLabel,
+                color = JellyTokens.TextSecondary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -369,14 +384,13 @@ private fun PlayerTitle(
 private fun PlayerBadge(
     text: String,
     color: Color,
-    background: Color,
     icon: ImageVector? = null
 ) {
     Row(
         modifier = Modifier
-            .background(background, RoundedCornerShape(5.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+            .glassSurface(shape = JellyShapes.Pill, fill = JellyTokens.GlassFillStrong)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -384,14 +398,14 @@ private fun PlayerBadge(
                 imageVector = icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(14.dp)
             )
         }
         Text(
             text = text,
             color = color,
-            fontSize = 10.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -418,7 +432,22 @@ private fun CircleButton(
             .onSelectKey(onClick)
             .focusable()
             .background(
-                color = if (isFocused) Color.White else Color.Black.copy(alpha = 0.53f),
+                // Dark frosted glass so the white glyph stays readable
+                // over bright scenes; solid white when D-pad focused.
+                color = if (isFocused) {
+                    JellyTokens.PrimaryButtonFill
+                } else {
+                    Color.Black.copy(alpha = 0.42f)
+                },
+                shape = CircleShape
+            )
+            .border(
+                width = if (isFocused) {
+                    JellyTokens.FocusStrokeWidth
+                } else {
+                    JellyTokens.GlassStrokeWidth
+                },
+                color = if (isFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
                 shape = CircleShape
             ),
         contentAlignment = Alignment.Center
@@ -426,9 +455,89 @@ private fun CircleButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (isFocused) Color.Black else Color.White,
+            tint = if (isFocused) JellyTokens.PrimaryButtonText else JellyTokens.TextPrimary,
             modifier = iconModifier.size(iconSize)
         )
+    }
+}
+
+/**
+ * Bottom glass pill (Audio / Subtitles / Quality / Aspect). Local to the
+ * player so the detail screen's TrackPill is untouched: frosted fill +
+ * 1dp glass stroke unfocused, solid white + 2dp focus ring on D-pad focus.
+ * Selection still arrives via the caller's onSelectKey in [modifier];
+ * clickable keeps touch working and makes the pill focusable.
+ */
+@Composable
+private fun GlassPill(
+    label: String,
+    value: String,
+    hasChoices: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val contentColor = if (isFocused) JellyTokens.PrimaryButtonText else JellyTokens.TextPrimary
+
+    Row(
+        modifier = modifier
+            .then(focusLift(isFocused))
+            .onFocusChanged { isFocused = it.isFocused }
+            .background(
+                color = if (isFocused) {
+                    JellyTokens.PrimaryButtonFill
+                } else {
+                    JellyTokens.SecondaryButtonFill
+                },
+                shape = JellyShapes.Pill
+            )
+            .border(
+                width = if (isFocused) {
+                    JellyTokens.FocusStrokeWidth
+                } else {
+                    JellyTokens.GlassStrokeWidth
+                },
+                color = if (isFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
+                shape = JellyShapes.Pill
+            )
+            .clickable(onClick = onClick)
+            .height(42.dp)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label.uppercase(),
+            fontSize = 10.sp,
+            lineHeight = 13.sp,
+            letterSpacing = 0.8.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (isFocused) {
+                JellyTokens.PrimaryButtonText.copy(alpha = 0.62f)
+            } else {
+                JellyTokens.TextSecondary
+            },
+            maxLines = 1
+        )
+        if (value.isNotBlank()) {
+            Text(
+                text = value,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 180.dp)
+            )
+        }
+        if (hasChoices) {
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 
@@ -465,6 +574,17 @@ private fun SeekBar(
         position = if (isScrubbing) scrubPosition else currentPosition,
         duration = duration,
         modifier = modifier
+            .then(
+                if (isFocused) {
+                    Modifier.border(
+                        JellyTokens.FocusStrokeWidth,
+                        JellyTokens.FocusStroke,
+                        JellyShapes.Pill
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (!it.isFocused && isScrubbing) {
@@ -573,14 +693,15 @@ private fun SeekRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(SEEK_BAR_HEIGHT_DP.dp),
+            .height(38.dp)
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = formatTime(position),
-            color = Color.White,
-            fontSize = 12.sp,
+            color = JellyTokens.TextPrimary,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.widthIn(min = 48.dp)
         )
@@ -588,10 +709,15 @@ private fun SeekRow(
             track()
         }
         Text(
-            text = formatTime(duration),
-            color = Color.White.copy(alpha = 0.74f),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            text = if (duration > 0L) {
+                "-" + formatTime((duration - position).coerceAtLeast(0L))
+            } else {
+                formatTime(duration)
+            },
+            color = JellyTokens.TextSecondary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.widthIn(min = 48.dp)
         )
     }
 }
@@ -608,7 +734,7 @@ private fun SeekTrack(
     bubbleCaption: String? = null
 ) {
     val trackHeight by animateDpAsState(
-        targetValue = if (isFocused) 10.dp else 6.dp,
+        targetValue = if (isFocused) 8.dp else 4.dp,
         label = "seekTrackHeight"
     )
 
@@ -648,7 +774,7 @@ private fun SeekTrack(
         ) {
             Column(
                 modifier = Modifier
-                    .background(Color.White, RoundedCornerShape(10.dp))
+                    .background(JellyTokens.PrimaryButtonFill, RoundedCornerShape(14.dp))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -691,6 +817,13 @@ fun ControlsOverlayPreviewPlaying() {
             ChapterMarker(positionMs = 1740000L, label = "Chapter 2"),
             ChapterMarker(positionMs = 3120000L, label = "Chapter 3")
         ),
+        seasonEpisodeLabel = "S1 \u2022 E3",
+        hdrLabel = "HDR10+",
+        audioLabel = "English 5.1",
+        subtitleLabel = "English",
+        aspectRatioLabel = "Fit",
+        settingsLabel = "Quality",
+        settingsValue = "1080p",
         isPlaying = true,
         currentPosition = 1800000L,
         duration = 8280000L,

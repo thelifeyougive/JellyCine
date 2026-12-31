@@ -3,7 +3,6 @@ package com.jellycine.app.ui.screens.player
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -21,8 +20,13 @@ import com.jellycine.shared.R
 import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.player.core.AudioTrackInfo
 import com.jellycine.ui.screens.player.*
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.focusRing
+import com.jellycine.ui.theme.glassSurface
 
-private val PanelColor = Color.Black.copy(alpha = 0.65f)
+// Elevated dark base under the frosted-glass fill (white 10%) + 1dp white-16% stroke.
+private val PanelColor = JellyTokens.ElevatedSurface.copy(alpha = 0.94f)
 
 @Composable
 fun AudioTrackSelectionDialog(
@@ -94,24 +98,20 @@ internal fun SidePanel(
             modifier = Modifier
                 .fillMaxHeight()
                 .align(Alignment.CenterEnd)
-                .background(PanelColor)
+                .padding(end = 32.dp, top = 24.dp, bottom = 24.dp)
+                .background(PanelColor, JellyShapes.Dialog)
+                .glassSurface(shape = JellyShapes.Dialog, fill = JellyTokens.GlassFillSoft)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(1.dp)
-                    .background(Color.White.copy(alpha = 0.15f))
-            )
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
                     .width(340.dp)
-                    .padding(start = 12.dp, end = 12.dp, top = 26.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = title,
-                    color = Color.White,
+                    color = JellyTokens.TextPrimary,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 12.dp)
@@ -119,7 +119,7 @@ internal fun SidePanel(
                 if (summary.isNotBlank()) {
                     Text(
                         text = summary,
-                        color = Color.White.copy(alpha = 0.46f),
+                        color = JellyTokens.TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         modifier = Modifier.padding(horizontal = 12.dp)
@@ -155,7 +155,7 @@ private fun OptionPanel(
         if (options.isEmpty()) {
             Text(
                 text = stringResource(R.string.player_dialog_no_tracks_available),
-                color = Color.White.copy(alpha = 0.6f),
+                color = JellyTokens.TextSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
@@ -188,7 +188,7 @@ internal fun TrackItem(
     trailing: (@Composable () -> Unit)? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = JellyShapes.Pill
 
     Row(
         modifier = modifier
@@ -208,18 +208,28 @@ internal fun TrackItem(
             }
             .focusable()
             .background(
-                color = if (isFocused) Color.White.copy(alpha = 0.14f) else Color.Transparent,
+                color = when {
+                    isSelected -> JellyTokens.PrimaryButtonFill
+                    isFocused -> JellyTokens.GlassFillStrong
+                    else -> JellyTokens.GlassFillSoft
+                },
                 shape = shape
             )
+            .border(
+                width = JellyTokens.GlassStrokeWidth,
+                color = if (isSelected) Color.Transparent else JellyTokens.GlassStroke,
+                shape = shape
+            )
+            .focusRing(shape = shape, focused = isFocused)
             .heightIn(min = 50.dp)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = option.title,
-                color = Color.White,
+                color = if (isSelected) JellyTokens.PrimaryButtonText else JellyTokens.TextPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -228,7 +238,11 @@ internal fun TrackItem(
             if (option.details.isNotEmpty()) {
                 Text(
                     text = option.details,
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = if (isSelected) {
+                        JellyTokens.PrimaryButtonText.copy(alpha = 0.72f)
+                    } else {
+                        JellyTokens.TextSecondary
+                    },
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     maxLines = 1,
@@ -243,7 +257,7 @@ internal fun TrackItem(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = Color.White,
+                tint = JellyTokens.PrimaryButtonText,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -261,7 +275,7 @@ internal fun ColumnScope.PanelList(listState: LazyListState, content: LazyListSc
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             content = content
         )
         if (listState.canScrollForward) {
@@ -278,7 +292,7 @@ internal fun ColumnScope.PanelList(listState: LazyListState, content: LazyListSc
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.85f),
+                    tint = JellyTokens.TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
             }

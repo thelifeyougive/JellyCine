@@ -6,11 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.jellycine.ui.screens.player.*
-import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyTokens
 
 @Composable
 fun MediaInfoDialog(
@@ -64,7 +63,7 @@ fun MediaInfoDialog(
 private fun SectionTitle(text: String) {
     Text(
         text = text.uppercase(),
-        color = Color.White.copy(alpha = 0.46f),
+        color = JellyTokens.TextSecondary,
         fontSize = 10.sp,
         lineHeight = 14.sp,
         letterSpacing = 1.sp,
@@ -78,7 +77,7 @@ private fun PrimaryLine(text: String) {
     if (text.isBlank()) return
     Text(
         text = text,
-        color = Color.White,
+        color = JellyTokens.TextPrimary,
         fontSize = 13.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
@@ -89,7 +88,7 @@ private fun PrimaryLine(text: String) {
 private fun SecondaryLine(text: String) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.46f),
+        color = JellyTokens.TextSecondary,
         fontSize = 13.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Normal
@@ -101,14 +100,14 @@ private fun MixedLine(label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
-            color = AppColors.TextMuted,
+            color = JellyTokens.TextSecondary,
             fontSize = 11.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Medium
         )
         Text(
             text = value,
-            color = AppColors.TextBright,
+            color = JellyTokens.TextPrimary,
             fontSize = 11.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Normal

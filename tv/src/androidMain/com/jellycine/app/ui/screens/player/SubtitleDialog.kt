@@ -26,6 +26,10 @@ import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.shared.R
 import com.jellycine.ui.screens.player.*
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.focusRing
+import com.jellycine.ui.theme.glassSurface
 import org.jetbrains.compose.resources.stringResource
 
 private enum class SubtitleTab(val label: Int) {
@@ -81,7 +85,10 @@ fun SubtitleTrackSelectionDialog(
         scrimAlpha = if (tab == SubtitleTab.ADJUST) 0f else 0.5f
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+            modifier = Modifier
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .glassSurface(shape = JellyShapes.Pill, fill = JellyTokens.GlassFillSoft)
+                .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             tabs.forEach { entry ->
@@ -165,7 +172,7 @@ private fun ColumnScope.SearchList(
                 onAdjust = {},
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = language.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = language.name, color = JellyTokens.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         RowIcon(Icons.Rounded.ChevronRight)
                     }
                 },
@@ -179,7 +186,7 @@ private fun ColumnScope.SearchList(
         if (state == SubtitleSearchUiState.Loading) {
             item {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
+                    CircularProgressIndicator(color = JellyTokens.TextPrimary, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
                 }
             }
             return@PanelList
@@ -220,8 +227,8 @@ private fun ColumnScope.SearchList(
                 onAdjust = {},
                 trailing = {
                     when (info.id) {
-                        search.downloadingId -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                        search.downloadedId -> RowIcon(Icons.Rounded.CheckCircle, AppColors.Green)
+                        search.downloadingId -> CircularProgressIndicator(color = JellyTokens.TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        search.downloadedId -> RowIcon(Icons.Rounded.CheckCircle, JellyTokens.TextPrimary)
                         else -> RowIcon(Icons.Rounded.CloudDownload)
                     }
                 }
@@ -325,18 +332,18 @@ private fun TabPill(
             .focusable()
             .background(
                 color = when {
-                    isFocused -> Color.White
-                    isSelected -> Color.White.copy(alpha = 0.14f)
+                    isSelected || isFocused -> JellyTokens.PrimaryButtonFill
                     else -> Color.Transparent
                 },
-                shape = CircleShape
+                shape = JellyShapes.Pill
             )
+            .focusRing(shape = JellyShapes.Pill, focused = isFocused)
             .height(32.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = if (isFocused) Color.Black else Color.White,
+            color = if (isSelected || isFocused) JellyTokens.PrimaryButtonText else JellyTokens.TextSecondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
@@ -348,18 +355,18 @@ private fun TabPill(
 private fun StepperValue(value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         RowIcon(Icons.Rounded.ChevronLeft)
-        Text(text = value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text = value, color = JellyTokens.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         RowIcon(Icons.Rounded.ChevronRight)
     }
 }
 
 @Composable
-private fun RowIcon(icon: ImageVector, color: Color = Color.White) {
+private fun RowIcon(icon: ImageVector, color: Color = JellyTokens.TextSecondary) {
     Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
 }
 
 @Composable
-private fun PanelMessage(text: String, color: Color = Color.White.copy(alpha = 0.6f)) {
+private fun PanelMessage(text: String, color: Color = JellyTokens.TextSecondary) {
     Text(
         text = text,
         color = color,
