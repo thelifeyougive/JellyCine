@@ -16,29 +16,116 @@ class AndroidPlayerPlatform(context: Context) : PlayerPlatform {
         .firstOrNull()
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-    private var originalOrientation: Int? = null
-    private var originalVolume: Int? = null
     private var originalColorMode: Int? = null
+    // Guards enter/exit balance per instance: a spurious or repeated
+    // exit must not decrement another player's count or restore
+    // orientation under it.
+    private var enteredPlayerMode = false
+
+    override val supportsOrientationToggle: Boolean = true
 
     override fun enterPlayerMode() {
         val act = activity ?: return
-        originalOrientation = act.requestedOrientation
-        originalVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-        act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (enteredPlayerMode) return
+        enteredPlayerMode = true
+        // Overlapping player instances (nav transition, detail player
+        // over a downloads player, recreation) each get their own
+        // platform object, so the saved pre-player state and the
+        // active count live in the companion: only the first enter
+        // captures what to restore, and only the last exit restores
+        // it. Without this, one instance disposing mid-playback
+        // restored the portrait/unspecified orientation under the
+        // still-playing instance, and a second enter overwrote the
+        // saved original with the landscape lock itself.
+        if (activePlayerCount == 0) {
+            savedOrientation = act.requestedOrientation
+            // layoutInDisplayCutoutMode is API 28+; minSdk is 27.
+            savedCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                act.window.attributes.layoutInDisplayCutoutMode
+            } else {
+                null
+            }
+            savedVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            portraitPinned = false
+        }
+        activePlayerCount++
+        // SENSOR_LANDSCAPE forces landscape on entry (both landscape
+        // sides, ignoring the system auto-rotate lock) instead of
+        // letterboxing 16:9 video into a portrait window. Re-asserted
+        // on every enter so a stale restore can't leave it portrait
+        // (unless the user pinned portrait, handled just below).
+        // A fresh (first) entry forces landscape; an overlapping
+        // entry keeps the existing portrait pin instead of silently
+        // un-pinning under the player that set it.
+        act.requestedOrientation = if (portraitPinned) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+        // Let the video and scrims extend into the punch-hole area on
+        // the short edges; the overlay keeps its controls clear via
+        // displayCutout insets. Without this the window is inset away
+        // from the cutout, leaving a black bar on the camera side.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val params = act.window.attributes
+            params.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            act.window.attributes = params
+        }
         act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
     }
 
     override fun exitPlayerMode(restoreVolume: Boolean) {
         val act = activity ?: return
-        act.requestedOrientation = originalOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (!enteredPlayerMode) return
+        enteredPlayerMode = false
+        if (activePlayerCount > 0) activePlayerCount--
+        // Another player instance is still on screen; it owns the
+        // landscape lock, bars and volume until it exits.
+        if (activePlayerCount > 0) return
+        act.requestedOrientation = savedOrientation
+            ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        savedOrientation = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val params = act.window.attributes
+            params.layoutInDisplayCutoutMode = savedCutoutMode
+                ?: WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+            act.window.attributes = params
+            savedCutoutMode = null
+        }
         act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (restoreVolume) {
-            originalVolume?.let { audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, it, 0) }
+            // Companion-held: the instance that captured the volume
+            // may have exited while another player was still active.
+            savedVolume?.let { audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, it, 0) }
         }
+        savedVolume = null
+        portraitPinned = false
         setBrightness(null)
         WindowCompat.getInsetsController(act.window, act.window.decorView)
             .show(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun setPortraitOrientation(portrait: Boolean) {
+        val act = activity ?: return
+        // Only meaningful while a player holds the orientation lock;
+        // exit still restores the pre-player orientation either way.
+        if (activePlayerCount == 0) return
+        portraitPinned = portrait
+        act.requestedOrientation = if (portrait) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
+    private companion object {
+        var activePlayerCount = 0
+        var savedOrientation: Int? = null
+        var savedCutoutMode: Int? = null
+        var savedVolume: Int? = null
+        var portraitPinned = false
     }
 
     override fun hideSystemBars() {
