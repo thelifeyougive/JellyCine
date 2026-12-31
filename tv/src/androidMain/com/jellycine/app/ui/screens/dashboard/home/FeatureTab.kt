@@ -509,8 +509,8 @@ private fun CategoryBubbleTabs(
                             keyEvent.key == Key.DirectionDown &&
                             contentFocusRequester != null
                         ) {
-                            contentFocusRequester.requestFocus()
-                            true
+                            runCatching { contentFocusRequester.requestFocus() }
+                                .getOrDefault(false)
                         } else {
                             false
                         }
@@ -858,7 +858,9 @@ private fun FeatureHeroCard(
                                 text = firstGenre,
                                 color = Color.White.copy(alpha = 0.95f),
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -996,7 +998,8 @@ private fun FeatureHeroCard(
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -1136,7 +1139,7 @@ private fun FeatureHeroSkeleton(heroHeight: Dp) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(JellyTokens.Canvas)
         )
     }
 }

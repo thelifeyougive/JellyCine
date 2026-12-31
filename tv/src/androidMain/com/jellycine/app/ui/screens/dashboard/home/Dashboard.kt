@@ -615,7 +615,7 @@ fun Dashboard(
                             serverName = currentServerName,
                             modifier = Modifier
                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                                .padding(start = TvNavInset, top = 4.dp),
+                                .padding(start = TvNavInset, top = 88.dp),
                             onServerClick = onServerClick
                         )
                     }
@@ -640,6 +640,11 @@ fun Dashboard(
                             nextUpQuery.isError ||
                             (nextUpQuery.isLoading && persistedNextUpItems.isNotEmpty())
                         )
+
+                val ShowTopChartsSection =
+                    selectedCategory == HomeCategory.HOME && FeaturedItems.isNotEmpty()
+                val IsTopChartsFirstContent = ShowTopChartsSection &&
+                    !ShowMyMediaSection && !ShowContinueWatchingSection
 
                 if (ShowMyMediaSection) {
                     item(key = "my_media_section") {
@@ -713,14 +718,17 @@ fun Dashboard(
                     }
                 }
 
-                if (selectedCategory == HomeCategory.HOME && FeaturedItems.isNotEmpty()) {
+                if (ShowTopChartsSection) {
                     item(key = "top_charts_section") {
                         TvTopChartsRow(
-                            items = FeaturedItems
-                                .sortedByDescending { it.communityRating ?: 0f }
-                                .take(10),
+                            items = FeaturedItems,
                             mediaRepository = mediaRepository,
                             disablePosterEnhancers = disablePosterEnhancers,
+                            initialFocusRequester = contentEntryFocusRequester
+                                .takeIf { IsTopChartsFirstContent },
+                            returnFocusRequester = heroActionEntryFocusRequester
+                                .takeIf { IsTopChartsFirstContent },
+                            onReturnTargetChanged = onHomeReturnTargetChanged,
                             onItemClick = onNavigateToDetail
                         )
                     }
@@ -755,8 +763,8 @@ fun Dashboard(
                                     items = NextUpItems,
                                     isLoading = nextUpQuery.isLoading && NextUpItems.isEmpty(),
                                     error = if (nextUpQuery.isError) nextUpQuery.error else null,
-                                    initialFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection) contentEntryFocusRequester else null,
-                                    returnFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection) heroActionEntryFocusRequester else null,
+                                    initialFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection && !ShowTopChartsSection) contentEntryFocusRequester else null,
+                                    returnFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection && !ShowTopChartsSection) heroActionEntryFocusRequester else null,
                                     onReturnTargetChanged = onHomeReturnTargetChanged,
                                     restoreScrollPosition = true,
                                     itemModifier = { rememberTvReturnTarget("next_up:${it.id}").modifier },
@@ -796,7 +804,7 @@ fun Dashboard(
                             }
                         }
                     } else if (libraries.isNotEmpty() && recentlyAddedLayout != Preferences.RECENTLY_ADDED_LIBRARIES) {
-                        val isFirstContent = !ShowMyMediaSection && !ShowContinueWatchingSection && !ShowNextUpSection
+                        val isFirstContent = !ShowMyMediaSection && !ShowContinueWatchingSection && !ShowNextUpSection && !ShowTopChartsSection
                         mergedRecentlyAddedRows(
                             sections = libraries,
                             layout = recentlyAddedLayout,
@@ -823,7 +831,8 @@ fun Dashboard(
                                         index == 0 &&
                                         !ShowMyMediaSection &&
                                         !ShowContinueWatchingSection &&
-                                        !ShowNextUpSection
+                                        !ShowNextUpSection &&
+                                        !ShowTopChartsSection
                                     ) {
                                         contentEntryFocusRequester
                                     } else {
@@ -833,7 +842,8 @@ fun Dashboard(
                                         index == 0 &&
                                             !ShowMyMediaSection &&
                                             !ShowContinueWatchingSection &&
-                                            !ShowNextUpSection
+                                            !ShowNextUpSection &&
+                                            !ShowTopChartsSection
                                     ) {
                                         heroActionEntryFocusRequester
                                     } else {
@@ -855,6 +865,7 @@ fun Dashboard(
                 val isSmartRowFirst = !ShowMyMediaSection &&
                     !ShowContinueWatchingSection &&
                     !ShowNextUpSection &&
+                    !ShowTopChartsSection &&
                     (selectedCategory != HomeCategory.HOME || LibrarySections.isEmpty())
                 smartRowSections(
                     rows = smartRows,
@@ -873,6 +884,7 @@ fun Dashboard(
             // only on Home. No background playback exists outside the
             // player, so this is an honest Continue affordance.
             val resumeItem = ContinueWatchingItems.firstOrNull()
+                ?.takeIf { it.id != null }
             if (selectedCategory == HomeCategory.HOME && resumeItem != null) {
                 TvResumePill(
                     item = resumeItem,
@@ -898,10 +910,10 @@ private fun OfflineState(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(JellyTokens.Canvas)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(start = TvNavInset, top = 12.dp, bottom = 70.dp)
+            .padding(start = TvNavInset, top = 88.dp, bottom = 70.dp)
     ) {
         BrandHeader(serverName = serverName)
 
@@ -934,101 +946,6 @@ private fun OfflineState(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeMyMediaSection(
-    libraries: List<BaseItemDto>,
-    isLoading: Boolean,
-    error: String?,
-    mediaRepository: MediaRepository,
-    disablePosterEnhancers: Boolean,
-    initialFocusRequester: FocusRequester? = null,
-    returnFocusRequester: FocusRequester? = null,
-    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
-    onLibraryClick: (BaseItemDto) -> Unit = {}
-) {
-    val lazyRowState = rememberLazyListState()
-    val flingBehavior = ScrollOptimization.rememberUltraSmoothFlingBehavior()
-    val firstLibraryId = libraries.firstOrNull()?.id
-
-    var rowContent by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(firstLibraryId, libraries.size) {
-        val content = "$firstLibraryId:${libraries.size}"
-        if (rowContent != null && rowContent != content) {
-            lazyRowState.scrollToItem(0)
-        }
-        rowContent = content
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Black)
-    ) {
-        Text(
-            text = stringResource(R.string.libraries),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-
-        when {
-            isLoading -> Unit
-            error != null && libraries.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.dashboard_failed_load_my_media),
-                        color = Color.White.copy(alpha = 0.6f),
-                        fontSize = 13.sp
-                    )
-                }
-            }
-            libraries.isNotEmpty() -> {
-                val rowEntryFocusRequester = remember { FocusRequester() }
-                LazyRow(
-                    state = lazyRowState,
-                    horizontalArrangement = Arrangement.spacedBy(ScrollOptimization.listItemSpacing),
-                    contentPadding = ScrollOptimization.optimizedContentPadding,
-                    flingBehavior = flingBehavior,
-                    modifier = ScrollOptimization.getScrollContainerModifier().focusRestorer(rowEntryFocusRequester).focusGroup()
-                ) {
-                    itemsIndexed(
-                        items = libraries,
-                        key = { index, library ->
-                            "${library.id ?: library.name ?: "library_item"}_$index"
-                        },
-                        contentType = { _, _ -> "my_media_card" }
-                    ) { _, library ->
-                        val cardFocusRequester = remember(library.id, library.name) { FocusRequester() }
-                        val returnTarget = rememberTvReturnTarget("library:${library.id}")
-                        LibraryItemCard(
-                            item = library,
-                            cardModifier = returnTarget.modifier.then(entryCardModifier(
-                                cardFocusRequester = cardFocusRequester,
-                                initialFocusRequester = if (libraries.firstOrNull()?.id == library.id) initialFocusRequester else null,
-                                returnFocusRequester = if (libraries.firstOrNull()?.id == library.id) returnFocusRequester else null,
-                                rowEntryFocusRequester = if (libraries.firstOrNull()?.id == library.id) rowEntryFocusRequester else null,
-                                onReturnTargetChanged = onReturnTargetChanged
-                            )),
-                            mediaRepository = mediaRepository,
-                            disableImageEnhancers = disablePosterEnhancers,
-                            useLandscapeLayout = true,
-                            onClick = {
-                                returnTarget.markSelected()
-                                onLibraryClick(library)
-                            }
-                        )
-                    }
-                }
             }
         }
     }
@@ -1373,7 +1290,7 @@ internal fun LibraryItemCard(
     WarmImageUrl(imageUrl = preloadLogoUrl)
 
     // Title area sizing
-    val titleAreaHeight = if (landscapeLayout) 64.dp else 46.dp
+    val titleAreaHeight = if (landscapeLayout) 64.dp else 52.dp
     val titleTopPadding = if (landscapeLayout) 10.dp else 4.dp
     val titleFontSize = if (landscapeLayout) 16.sp else 13.sp
     val titleLineHeight = if (landscapeLayout) 18.sp else 15.sp
@@ -1640,8 +1557,8 @@ private fun CatalogRow(
 }
 
 internal fun edgeSpec(density: Density): BringIntoViewSpec {
-    val leadingSpace = with(density) { 56.dp.toPx() }
-    val trailingSpace = with(density) { 88.dp.toPx() }
+    val leadingSpace = with(density) { 88.dp.toPx() }
+    val trailingSpace = with(density) { 140.dp.toPx() }
     return object : BringIntoViewSpec {
         override val scrollAnimationSpec: AnimationSpec<Float> =
             tween(240, easing = FastOutSlowInEasing)

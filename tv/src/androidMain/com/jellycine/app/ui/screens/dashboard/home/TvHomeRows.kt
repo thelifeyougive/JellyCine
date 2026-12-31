@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.app.ui.screens.dashboard.TvNavInset
+import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.ui.components.common.*
@@ -40,10 +41,16 @@ internal fun TvTopChartsRow(
     items: List<BaseItemDto>,
     mediaRepository: MediaRepository,
     disablePosterEnhancers: Boolean,
+    initialFocusRequester: FocusRequester? = null,
+    returnFocusRequester: FocusRequester? = null,
+    onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
     onItemClick: (BaseItemDto) -> Unit
 ) {
-    if (items.isEmpty()) return
     val rowEntryFocusRequester = remember { FocusRequester() }
+    val sortedItems = remember(items) {
+        items.sortedByDescending { it.communityRating ?: 0f }.take(10)
+    }
+    if (sortedItems.isEmpty()) return
     Column(modifier = Modifier.padding(start = TvNavInset)) {
         Text(
             text = "Top Charts",
@@ -61,10 +68,12 @@ internal fun TvTopChartsRow(
                 .focusGroup()
         ) {
             itemsIndexed(
-                items = items,
+                items = sortedItems,
                 key = { index, item -> "top_chart_${item.id ?: index}_$index" },
                 contentType = { _, _ -> "top_chart_card" }
             ) { index, item ->
+                val cardFocusRequester = remember(item.id, index) { FocusRequester() }
+                val returnTarget = rememberTvReturnTarget("top_chart:${item.id}")
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = "${index + 1}",
@@ -76,16 +85,23 @@ internal fun TvTopChartsRow(
                     )
                     LibraryItemCard(
                         item = item,
-                        cardModifier = if (index == 0) {
-                            Modifier.focusRequester(rowEntryFocusRequester)
-                        } else {
-                            Modifier
-                        },
+                        cardModifier = returnTarget.modifier.then(
+                            entryCardModifier(
+                                cardFocusRequester = cardFocusRequester,
+                                initialFocusRequester = if (index == 0) initialFocusRequester else null,
+                                returnFocusRequester = if (index == 0) returnFocusRequester else null,
+                                rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
+                                onReturnTargetChanged = onReturnTargetChanged
+                            )
+                        ),
                         mediaRepository = mediaRepository,
                         disableImageEnhancers = disablePosterEnhancers,
                         useLandscapeLayout = true,
                         expandOnFocus = false,
-                        onClick = { onItemClick(item) }
+                        onClick = {
+                            returnTarget.markSelected()
+                            onItemClick(item)
+                        }
                     )
                 }
             }
@@ -94,12 +110,12 @@ internal fun TvTopChartsRow(
 }
 
 private val CategoryGradients = listOf(
-    listOf(AppColors.Red, AppColors.Orange),
     listOf(AppColors.Indigo, AppColors.Sky),
-    listOf(AppColors.Purple, AppColors.Pink),
     listOf(AppColors.Teal, AppColors.Green),
-    listOf(AppColors.Amber, AppColors.Red),
-    listOf(AppColors.Blue, AppColors.Cyan)
+    listOf(AppColors.Amber, AppColors.Orange),
+    listOf(AppColors.Blue, AppColors.Cyan),
+    listOf(AppColors.Purple, AppColors.Indigo),
+    listOf(AppColors.CyanDark, AppColors.Teal)
 )
 
 @Composable
@@ -111,8 +127,8 @@ internal fun TvCategoryTilesRow(
     onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
     onLibraryClick: (BaseItemDto) -> Unit
 ) {
-    if (libraries.isEmpty() && !isLoading) return
     val rowEntryFocusRequester = remember { FocusRequester() }
+    if (libraries.isEmpty() && !isLoading) return
     Column(modifier = Modifier.padding(start = TvNavInset)) {
         Text(
             text = "Browse by Category",
@@ -145,14 +161,16 @@ internal fun TvCategoryTilesRow(
                     label = "category_tile_scale"
                 )
                 val gradient = CategoryGradients[index % CategoryGradients.size]
+                val returnTarget = rememberTvReturnTarget("category_tile:${library.id}")
                 Box(
-                    modifier = entryCardModifier(
+                    modifier = returnTarget.modifier.then(entryCardModifier(
                         cardFocusRequester = cardFocusRequester,
                         initialFocusRequester = if (index == 0) initialFocusRequester else null,
                         returnFocusRequester = if (index == 0) returnFocusRequester else null,
                         rowEntryFocusRequester = if (index == 0) rowEntryFocusRequester else null,
                         onReturnTargetChanged = onReturnTargetChanged
-                    )
+                    ))
+                        .zIndex(if (isFocused) 1f else 0f)
                         .width(220.dp)
                         .height(112.dp)
                         .graphicsLayer {
@@ -172,7 +190,10 @@ internal fun TvCategoryTilesRow(
                             shape = JellyShapes.CategoryTile
                         )
                         .onFocusChanged { state -> isFocused = state.isFocused }
-                        .clickable { onLibraryClick(library) }
+                        .clickable {
+                            returnTarget.markSelected()
+                            onLibraryClick(library)
+                        }
                         .padding(16.dp)
                 ) {
                     Column(modifier = Modifier.align(Alignment.BottomStart)) {
@@ -220,10 +241,14 @@ internal fun TvResumePill(
     val subtitle = item.episodeDisplaySubtitle()
     var playFocused by remember(item.id) { mutableStateOf(false) }
     var infoFocused by remember(item.id) { mutableStateOf(false) }
+    val playReturnTarget = rememberTvReturnTarget("resume_pill:${item.id}")
+    val infoReturnTarget = rememberTvReturnTarget("resume_pill_info:${item.id}")
+    val canResume = item.id != null
 
     Row(
         modifier = modifier
             .widthIn(max = 560.dp)
+            .background(JellyTokens.GlassScrim, JellyShapes.MiniPlayer)
             .glassSurface(shape = JellyShapes.MiniPlayer, fill = JellyTokens.GlassFillStrong)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -292,7 +317,7 @@ internal fun TvResumePill(
             }
         }
         Box(
-            modifier = Modifier
+            modifier = playReturnTarget.modifier
                 .size(44.dp)
                 .clip(CircleShape)
                 .background(if (playFocused) Color.White else JellyTokens.SecondaryButtonFill)
@@ -302,18 +327,25 @@ internal fun TvResumePill(
                     shape = CircleShape
                 )
                 .onFocusChanged { state -> playFocused = state.isFocused }
-                .clickable(onClick = onResume),
+                .clickable(enabled = canResume) {
+                    playReturnTarget.markSelected()
+                    onResume()
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = "Resume",
-                tint = if (playFocused) JellyTokens.PrimaryButtonText else Color.White,
+                tint = when {
+                    !canResume -> Color.White.copy(alpha = 0.4f)
+                    playFocused -> JellyTokens.PrimaryButtonText
+                    else -> Color.White
+                },
                 modifier = Modifier.size(24.dp)
             )
         }
         Box(
-            modifier = Modifier
+            modifier = infoReturnTarget.modifier
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(if (infoFocused) Color.White else Color.Transparent)
@@ -323,7 +355,10 @@ internal fun TvResumePill(
                     shape = CircleShape
                 )
                 .onFocusChanged { state -> infoFocused = state.isFocused }
-                .clickable(onClick = onOpenDetail),
+                .clickable {
+                    infoReturnTarget.markSelected()
+                    onOpenDetail()
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(
