@@ -78,6 +78,7 @@ fun JellyCineTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = JellyMaterialShapes,
         content = content
     )
 }
