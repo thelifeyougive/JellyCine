@@ -241,7 +241,7 @@ private fun Dashboard(
         if (viewAllRoute != null) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                color = Color.Black
+                color = Color(0xFF050507)
             ) {
                 key(viewAllRoute) {
                     ViewAllScreen(
@@ -272,7 +272,7 @@ private fun Dashboard(
             val closeDetail = { detailStack = detailStack.dropLast(1) }
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                color = Color.Black
+                color = Color(0xFF050507)
             ) {
                 key(detailRoute) {
                     when (detailRoute) {
@@ -312,7 +312,7 @@ private fun Dashboard(
             val closePage = { settingsPage = null }
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                color = Color.Black
+                color = Color(0xFF050507)
             ) {
                 when (page) {
                     SettingsPage.ABOUT -> AboutScreen(
