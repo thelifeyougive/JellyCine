@@ -3,7 +3,9 @@ package com.jellycine.ui.screens.dashboard
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jellycine.resources.*
@@ -188,7 +191,9 @@ fun DashboardShell(
     ) {
         // Tablet / wide-screen: floating glass sidebar replaces the
         // bottom bar. Below 600dp the phone layout is unchanged.
-        val useSidebar = maxWidth >= 600.dp
+        // Short wide windows (landscape phones) keep the bottom bar:
+        // the sidebar needs height for its destinations too.
+        val useSidebar = maxWidth >= 600.dp && maxHeight >= 600.dp
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = currentRoute,
@@ -288,7 +293,13 @@ private fun WideGlassSidebar(
         modifier = modifier
             .width(220.dp)
             .fillMaxHeight()
+            // Dark scrim under the glass fill, same as the bottom nav,
+            // so the panel stays readable over bright posters. The
+            // scroll modifier sits inside the background/border so
+            // only the destinations scroll, not the panel surface.
+            .background(JellyTokens.GlassScrim, JellyShapes.Sidebar)
             .glassSurface(shape = JellyShapes.Sidebar)
+            .verticalScroll(rememberScrollState())
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -324,7 +335,12 @@ private fun WideGlassSidebar(
                         if (searchSelected) Color.White else JellyTokens.GlassFill,
                         RoundedCornerShape(percent = 50)
                     )
-                    .clickable { onNavigate(DashboardDestination.Search) }
+                    .selectable(
+                        selected = searchSelected,
+                        role = Role.Tab,
+                        onClick = { onNavigate(DashboardDestination.Search) }
+                    )
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 16.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -370,7 +386,12 @@ private fun WideGlassSidebar(
                         if (isSelected) Color.White else Color.Transparent,
                         RoundedCornerShape(percent = 50)
                     )
-                    .clickable { onNavigate(destination) }
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.Tab,
+                        onClick = { onNavigate(destination) }
+                    )
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 16.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)

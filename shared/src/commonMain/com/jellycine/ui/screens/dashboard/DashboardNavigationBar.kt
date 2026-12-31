@@ -12,7 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,9 +46,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -128,7 +130,7 @@ fun DashboardNavigationBar(
                 // pill readable over bright posters scrolling beneath it
                 // (no backdrop blur; see DesignTokens).
                 .background(
-                    color = JellyTokens.Canvas.copy(alpha = 0.60f),
+                    color = JellyTokens.GlassScrim,
                     shape = JellyShapes.Pill
                 )
                 .glassSurface(
@@ -154,11 +156,14 @@ fun DashboardNavigationBar(
                 label = "nav_indicator_alpha"
             )
 
-            // Sliding white active pill, behind the tab items.
+            // Sliding white active pill, behind the tab items. In RTL
+            // the row runs right-to-left and CenterStart is the right
+            // edge, so the offset must move left (negative x).
+            val indicatorSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = indicatorOffset)
+                    .offset(x = indicatorOffset * indicatorSign)
                     .width(slotWidth)
                     .height(54.dp)
                     .alpha(indicatorAlpha)
@@ -212,8 +217,12 @@ private fun NavigationItem(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .semantics { selected = isSelected }
-            .clickable(
+            // selectable merges descendants into one Tab node; the
+            // label is only drawn when selected, so name the node
+            // explicitly and keep the icon decorative (below).
+            .semantics(mergeDescendants = true) { contentDescription = title }
+            .selectable(
+                selected = isSelected,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Tab,
@@ -234,7 +243,7 @@ private fun NavigationItem(
                 } else {
                     destination.unselectedIcon
                 },
-                contentDescription = title,
+                contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(24.dp)
             )
