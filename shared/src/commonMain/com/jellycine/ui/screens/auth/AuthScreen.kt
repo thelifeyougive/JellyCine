@@ -8,7 +8,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -147,7 +147,7 @@ fun AuthScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color.Black
+        color = JellyTokens.Canvas
     ) {
         Box(
             modifier = Modifier
@@ -155,10 +155,10 @@ fun AuthScreen(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.Black,
-                            Color.Black,
-                            AppColors.SurfaceDim,
-                            Color.Black
+                            JellyTokens.Canvas,
+                            JellyTokens.Canvas,
+                            JellyTokens.ElevatedSurface,
+                            JellyTokens.Canvas
                         )
                     )
                 )
@@ -232,6 +232,12 @@ fun AuthScreen(
                         .align(Alignment.TopStart)
                         .padding(top = 4.dp, start = 4.dp)
                         .size(48.dp)
+                        .background(JellyTokens.GlassFill, CircleShape)
+                        .border(
+                            JellyTokens.GlassStrokeWidth,
+                            JellyTokens.GlassStroke,
+                            CircleShape
+                        )
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -248,6 +254,12 @@ fun AuthScreen(
                     .align(Alignment.TopEnd)
                     .padding(top = 4.dp, end = 4.dp)
                     .size(48.dp)
+                    .background(JellyTokens.GlassFill, CircleShape)
+                    .border(
+                        JellyTokens.GlassStrokeWidth,
+                        JellyTokens.GlassStroke,
+                        CircleShape
+                    )
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Translate,
@@ -373,9 +385,10 @@ private fun ServerConnectionContent(
         if (isAwaitingSavedServers) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                shape = JellyShapes.Container,
+                colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+                border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -424,9 +437,10 @@ private fun DiscoveredServersSection(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        shape = JellyShapes.Container,
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+        border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -447,7 +461,7 @@ private fun DiscoveredServersSection(
                 if (isDiscovering) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = JellyBlue,
+                        color = Color.White,
                         strokeWidth = 2.dp
                     )
                 } else {
@@ -459,7 +473,7 @@ private fun DiscoveredServersSection(
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(Res.string.auth_discover_servers),
-                            tint = JellyBlue,
+                            tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -489,8 +503,9 @@ private fun DiscoveredServersSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(enabled = !isLoading) { onSelectServer(server) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White.copy(alpha = 0.06f)
+                    shape = JellyShapes.CategoryTile,
+                    color = JellyTokens.GlassFillSoft,
+                    border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke)
                 ) {
                     Row(
                         modifier = Modifier
@@ -502,7 +517,7 @@ private fun DiscoveredServersSection(
                         Icon(
                             imageVector = Icons.Rounded.Dns,
                             contentDescription = null,
-                            tint = JellyBlue,
+                            tint = Color.White,
                             modifier = Modifier.size(22.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -582,9 +597,10 @@ private fun ConnectionForm(
     val scope = rememberCoroutineScope()
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        shape = JellyShapes.Container,
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+        border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -624,7 +640,7 @@ private fun ConnectionForm(
                     imeAction = ImeAction.Go
                 ),
                 keyboardActions = KeyboardActions(onGo = { if (serverUrl.isNotBlank()) onConnect() }),
-                shape = RoundedCornerShape(14.dp),
+                shape = JellyShapes.Pill,
                 colors = amoledAuthFieldColors()
             )
 
@@ -645,23 +661,26 @@ private fun ConnectionForm(
                 enabled = !isLoading && serverUrl.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(54.dp),
+                shape = JellyShapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = JellyBlue,
-                    contentColor = Color.White,
-                    disabledContainerColor = AppColors.Surface,
-                    disabledContentColor = Color.White.copy(alpha = 0.4f)
+                    containerColor = JellyTokens.PrimaryButtonFill,
+                    contentColor = JellyTokens.PrimaryButtonText,
+                    disabledContainerColor = JellyTokens.GlassFill,
+                    disabledContentColor = JellyTokens.TextMuted
                 )
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Color.White,
+                        color = JellyTokens.PrimaryButtonText,
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(stringResource(Res.string.auth_connect_to_server))
+                    Text(
+                        text = stringResource(Res.string.auth_connect_to_server),
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -689,9 +708,10 @@ private fun LoginForm(
     val isBusy = isLoading || isQuickConnectLoading
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        shape = JellyShapes.Container,
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+        border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -722,7 +742,7 @@ private fun LoginForm(
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Next
                 ),
-                shape = RoundedCornerShape(14.dp),
+                shape = JellyShapes.Pill,
                 colors = amoledAuthFieldColors(hasLeadingIcon = true)
             )
 
@@ -774,7 +794,7 @@ private fun LoginForm(
                     imeAction = ImeAction.Go
                 ),
                 keyboardActions = KeyboardActions(onGo = { if (username.isNotBlank() && !isBusy) onLogin() }),
-                shape = RoundedCornerShape(14.dp),
+                shape = JellyShapes.Pill,
                 colors = amoledAuthFieldColors(hasLeadingIcon = true)
             )
 
@@ -795,23 +815,26 @@ private fun LoginForm(
                 enabled = !isBusy && username.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(54.dp),
+                shape = JellyShapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = JellyBlue,
-                    contentColor = Color.White,
-                    disabledContainerColor = AppColors.Surface,
-                    disabledContentColor = Color.White.copy(alpha = 0.4f)
+                    containerColor = JellyTokens.PrimaryButtonFill,
+                    contentColor = JellyTokens.PrimaryButtonText,
+                    disabledContainerColor = JellyTokens.GlassFill,
+                    disabledContentColor = JellyTokens.TextMuted
                 )
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Color.White,
+                        color = JellyTokens.PrimaryButtonText,
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(stringResource(Res.string.auth_sign_in))
+                    Text(
+                        text = stringResource(Res.string.auth_sign_in),
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 
@@ -822,8 +845,18 @@ private fun LoginForm(
                         enabled = !isBusy,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp)
+                            .height(54.dp),
+                        shape = JellyShapes.Pill,
+                        border = BorderStroke(
+                            JellyTokens.GlassStrokeWidth,
+                            JellyTokens.GlassStroke
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = JellyTokens.GlassFillSoft,
+                            contentColor = Color.White,
+                            disabledContainerColor = JellyTokens.GlassFillSoft,
+                            disabledContentColor = JellyTokens.TextMuted
+                        )
                     ) {
                         if (isQuickConnectLoading && quickConnectCode == null) {
                             CircularProgressIndicator(
@@ -866,15 +899,22 @@ fun amoledAuthFieldColors(
 ) = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White,
     unfocusedTextColor = Color.White,
-    focusedLabelColor = JellyBlue,
-    unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
-    focusedBorderColor = JellyBlue,
-    unfocusedBorderColor = Color.White.copy(alpha = 0.26f),
-    focusedLeadingIconColor = if (hasLeadingIcon) JellyBlue else Color.Unspecified,
-    unfocusedLeadingIconColor = if (hasLeadingIcon) Color.White.copy(alpha = 0.65f) else Color.Unspecified,
-    cursorColor = JellyBlue,
+    disabledTextColor = JellyTokens.TextMuted,
+    focusedContainerColor = JellyTokens.GlassFill,
+    unfocusedContainerColor = JellyTokens.GlassFillSoft,
+    disabledContainerColor = JellyTokens.GlassFillSoft,
+    focusedLabelColor = Color.White,
+    unfocusedLabelColor = JellyTokens.TextSecondary,
+    focusedBorderColor = Color.White.copy(alpha = 0.65f),
+    unfocusedBorderColor = JellyTokens.GlassStroke,
+    disabledBorderColor = JellyTokens.GlassStroke,
+    focusedLeadingIconColor = if (hasLeadingIcon) Color.White else Color.Unspecified,
+    unfocusedLeadingIconColor = if (hasLeadingIcon) JellyTokens.TextSecondary else Color.Unspecified,
+    focusedTrailingIconColor = Color.White,
+    unfocusedTrailingIconColor = JellyTokens.TextSecondary,
+    cursorColor = Color.White,
     selectionColors = TextSelectionColors(
-        handleColor = JellyBlue,
-        backgroundColor = JellyBlue.copy(alpha = 0.28f)
+        handleColor = Color.White,
+        backgroundColor = Color.White.copy(alpha = 0.28f)
     )
 )
