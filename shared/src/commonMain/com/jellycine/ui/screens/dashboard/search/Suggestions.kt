@@ -30,6 +30,8 @@ import com.jellycine.util.platformBitmapConfig
 import kotlin.math.*
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.util.image.imageTagFor
 import kotlinx.coroutines.launch
 
@@ -134,14 +136,39 @@ fun SuggestionsStoriesView(
 ) {
     if (suggestions.isEmpty()) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = stringResource(Res.string.suggestions_empty),
-                color = Color.Gray,
-                fontSize = 16.sp
-            )
+            // No suggestion data to build category tiles from here (the
+            // genre tiles live in SearchContainer), so the empty state is
+            // a single vibrant gradient tile in the same language.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .background(
+                        brush = Brush.linearGradient(
+                            listOf(Color(0xFF7C3AED), Color(0xFF2563EB))
+                        ),
+                        shape = JellyShapes.CategoryTile
+                    )
+                    .border(
+                        width = JellyTokens.GlassStrokeWidth,
+                        color = JellyTokens.GlassStroke,
+                        shape = JellyShapes.CategoryTile
+                    )
+                    .padding(20.dp),
+                contentAlignment = Alignment.BottomStart
+            ) {
+                Text(
+                    text = stringResource(Res.string.suggestions_empty),
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
         return
     }
@@ -261,7 +288,7 @@ fun SuggestionsStoriesView(
                         .width(16.dp)
                         .height(slotHeight)
                         .background(
-                            color = AppColors.Red,
+                            color = Color.White,
                             shape = CircleShape
                         )
                         .graphicsLayer { shadowElevation = 6.dp.toPx() }

@@ -3,7 +3,8 @@ package com.jellycine.ui.screens.dashboard.search
 import androidx.compose.foundation.text.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -23,6 +24,8 @@ import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.*
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.util.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.*
@@ -190,7 +193,7 @@ fun SearchContainer(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(JellyTokens.Canvas)
     ) {
         if (isSearchActive) {
             Box(
@@ -249,6 +252,30 @@ fun SearchContainer(
             )
         }
 
+        // Empty query: vibrant genre tiles derived from the already-loaded
+        // suggestions (no extra API). Skipped when Seerr discovery tabs
+        // occupy this strip; tapping a tile runs the existing search.
+        if (!isSearchActive && uiState.discoveryTabs.size <= 1) {
+            val genres = remember(uiState.suggestions) {
+                uiState.suggestions
+                    .flatMap { it.genres.orEmpty() }
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                    .take(8)
+            }
+            if (genres.isNotEmpty()) {
+                SearchGenreTiles(
+                    genres = genres,
+                    onGenreClick = viewModel::updateSearchQuery,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(top = 64.dp)
+                )
+            }
+        }
+
         SearchBar(
             query = searchQuery,
             onQueryChange = viewModel::updateSearchQuery,
@@ -261,6 +288,60 @@ fun SearchContainer(
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         )
+    }
+}
+
+private val SearchGenreGradients = listOf(
+    listOf(Color(0xFF7C3AED), Color(0xFF2563EB)),
+    listOf(Color(0xFFDB2777), Color(0xFFF97316)),
+    listOf(Color(0xFF0D9488), Color(0xFF22C55E)),
+    listOf(Color(0xFF4F46E5), Color(0xFF9333EA)),
+    listOf(Color(0xFF0284C7), Color(0xFF06B6D4)),
+    listOf(Color(0xFFBE123C), Color(0xFFEC4899)),
+    listOf(Color(0xFFB45309), Color(0xFFF59E0B)),
+    listOf(Color(0xFF15803D), Color(0xFF84CC16))
+)
+
+@Composable
+private fun SearchGenreTiles(
+    genres: List<String>,
+    onGenreClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp)
+    ) {
+        itemsIndexed(genres) { index, genre ->
+            Box(
+                modifier = Modifier
+                    .width(132.dp)
+                    .height(52.dp)
+                    .background(
+                        brush = Brush.linearGradient(
+                            SearchGenreGradients[index % SearchGenreGradients.size]
+                        ),
+                        shape = JellyShapes.CategoryTile
+                    )
+                    .border(
+                        width = JellyTokens.GlassStrokeWidth,
+                        color = JellyTokens.GlassStroke,
+                        shape = JellyShapes.CategoryTile
+                    )
+                    .clickable { onGenreClick(genre) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.BottomStart
+            ) {
+                Text(
+                    text = genre,
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
 
@@ -281,16 +362,20 @@ fun SearchTypeChips(
                 modifier = Modifier.clickable { onToggle(type) },
                 colors = CardDefaults.cardColors(
                     containerColor = if (selected) {
-                        Color.White
+                        JellyTokens.PrimaryButtonFill
                     } else {
-                        Color.White.copy(alpha = 0.12f)
+                        JellyTokens.GlassFill
                     }
                 ),
-                shape = RoundedCornerShape(18.dp)
+                shape = JellyShapes.Pill,
+                border = BorderStroke(
+                    JellyTokens.GlassStrokeWidth,
+                    if (selected) Color.Transparent else JellyTokens.GlassStroke
+                )
             ) {
                 Text(
                     text = type.label(),
-                    color = if (selected) Color.Black else Color.White,
+                    color = if (selected) JellyTokens.PrimaryButtonText else Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
@@ -340,20 +425,21 @@ private fun SearchBar(
         Card(
             modifier = Modifier.weight(1f),
             colors = CardDefaults.cardColors(
-                containerColor = Color.White.copy(alpha = 0.1f)
+                containerColor = JellyTokens.GlassFill
             ),
-            shape = RoundedCornerShape(25.dp)
+            shape = JellyShapes.Pill,
+            border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = stringResource(Res.string.search),
-                    tint = Color.Gray,
+                    tint = JellyTokens.TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
                 
@@ -385,7 +471,7 @@ private fun SearchBar(
                     if (query.isEmpty()) {
                         Text(
                             text = stringResource(Res.string.search_hint),
-                            color = Color.Gray,
+                            color = JellyTokens.TextMuted,
                             fontSize = 16.sp
                         )
                     }
@@ -399,7 +485,7 @@ private fun SearchBar(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(Res.string.clear_search),
-                            tint = Color.Gray,
+                            tint = JellyTokens.TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }

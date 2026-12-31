@@ -1,5 +1,6 @@
 package com.jellycine.ui.screens.dashboard.search
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -24,6 +25,8 @@ import com.jellycine.data.model.*
 import com.jellycine.data.repository.getYearAndGenre
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.ui.screens.dashboard.home.ImageLoader
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 import coil3.compose.AsyncImage
 
 @Composable
@@ -54,7 +57,7 @@ fun SearchResultsViewSkeleton(
             ) {
                 ShimmerEffect(
                     modifier = Modifier.size(80.dp, 60.dp),
-                    cornerRadius = 8f
+                    cornerRadius = 12f
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -100,7 +103,7 @@ private fun LazyListScope.searchPosterSectionSkeleton(titleWidth: Dp) {
                 PosterSkeleton(
                     width = 120.dp,
                     height = 230.dp,
-                    cornerRadius = 12f
+                    cornerRadius = 16f
                 )
             }
         }
@@ -241,9 +244,10 @@ private fun SearchResultCard(
                 .width(120.dp)
                 .aspectRatio(0.67f),
             colors = CardDefaults.cardColors(
-                containerColor = Color.Gray.copy(alpha = 0.2f)
+                containerColor = JellyTokens.GlassFillSoft
             ),
-            shape = RoundedCornerShape(12.dp)
+            shape = JellyShapes.PosterCard,
+            border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke)
         ) {
             ImageLoader(
                 itemId = item.id,
@@ -251,9 +255,9 @@ private fun SearchResultCard(
                 contentDescription = item.name,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(JellyShapes.PosterCard),
                 contentScale = ContentScale.Crop,
-                cornerRadius = 12,
+                cornerRadius = 16,
                 mediaRepository = mediaRepository,
                 hasImageEnhancers = !disablePosterEnhancers
             )
@@ -278,7 +282,7 @@ private fun SearchResultCard(
         // Year and Genre
         Text(
             text = item.getYearAndGenre(),
-            color = Color.Gray,
+            color = JellyTokens.TextMuted,
             fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -305,9 +309,10 @@ private fun EpisodeResultCard(
         Card(
             modifier = Modifier.size(80.dp, 60.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.Gray.copy(alpha = 0.2f)
+                containerColor = JellyTokens.GlassFillSoft
             ),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke)
         ) {
             ImageLoader(
                 itemId = item.id,
@@ -315,9 +320,9 @@ private fun EpisodeResultCard(
                 contentDescription = item.name,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop,
-                cornerRadius = 8,
+                cornerRadius = 12,
                 mediaRepository = mediaRepository,
                 hasImageEnhancers = false
             )
@@ -345,7 +350,7 @@ private fun EpisodeResultCard(
             
             Text(
                 text = item.episodeDisplaySubtitle(fallback = unknownEpisode),
-                color = Color.Gray,
+                color = JellyTokens.TextMuted,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -371,9 +376,10 @@ private fun SearchSeerrResultCard(
                 .width(120.dp)
                 .aspectRatio(0.67f),
             colors = CardDefaults.cardColors(
-                containerColor = Color.Gray.copy(alpha = 0.2f)
+                containerColor = JellyTokens.GlassFillSoft
             ),
-            shape = RoundedCornerShape(12.dp)
+            shape = JellyShapes.PosterCard,
+            border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (!posterUrl.isNullOrBlank()) {
@@ -382,7 +388,7 @@ private fun SearchSeerrResultCard(
                         contentDescription = item.title,
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(JellyShapes.PosterCard),
                         contentScale = ContentScale.Crop
                     )
                 }
@@ -411,7 +417,7 @@ private fun SearchSeerrResultCard(
                 ?: item.mediaType.replaceFirstChar { char ->
                     char.titlecase()
                 },
-            color = Color.Gray,
+            color = JellyTokens.TextMuted,
             fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
