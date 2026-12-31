@@ -36,7 +36,10 @@ private fun dashboardEnterTransition(): EnterTransition {
 }
 
 private fun dashboardExitTransition(): ExitTransition {
-    return fadeOut(animationSpec = tween(durationMillis = 160, easing = LinearOutSlowInEasing))
+    // No crossfade ghost between tabs (mirrors phone DashboardShell):
+    // outgoing tab is removed at once, incoming fades in over the
+    // opaque canvas behind the NavHost.
+    return ExitTransition.None
 }
 
 @Composable
