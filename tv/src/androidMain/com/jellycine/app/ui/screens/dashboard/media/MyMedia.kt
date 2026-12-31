@@ -217,13 +217,14 @@ fun MyMedia(
                                     },
                                     modifier = Modifier.padding(top = 24.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = AppColors.Accent
+                                        containerColor = Color.White,
+                                        contentColor = Color.Black
                                     ),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Text(
                                         stringResource(R.string.try_again),
-                                        color = Color.White,
+                                        color = Color.Black,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
