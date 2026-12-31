@@ -239,10 +239,11 @@ private fun SearchResultCard(
 ) {
     val unknownTitle = stringResource(Res.string.search_result_unknown_title)
     val unknownEpisode = stringResource(Res.string.search_result_unknown_episode)
+    // No clip on the column: the poster card clips itself, and a
+    // PosterCard-shaped clip here would cut into the title/year text.
     Column(
         modifier = Modifier
             .width(120.dp)
-            .clip(JellyShapes.PosterCard)
             .clickable { onItemClick() }
     ) {
         // Poster
@@ -308,7 +309,6 @@ private fun EpisodeResultCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
             .clickable { onItemClick() }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -374,10 +374,11 @@ private fun SearchSeerrResultCard(
 ) {
     val posterUrl = remember(item.posterUrl) { item.posterUrl?.takeIf { it.isNotBlank() } }
 
+    // No clip on the column: the poster card clips itself, and a
+    // PosterCard-shaped clip here would cut into the title/year text.
     Column(
         modifier = Modifier
             .width(120.dp)
-            .clip(JellyShapes.PosterCard)
             .clickable { onItemClick() }
     ) {
         Card(

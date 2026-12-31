@@ -354,7 +354,7 @@ private fun SearchBar(
                 // Dark scrim under the glass fill keeps the translucent
                 // pill readable over bright posters (same as the nav bar).
                 .background(
-                    color = JellyTokens.Canvas.copy(alpha = 0.60f),
+                    color = JellyTokens.GlassScrim,
                     shape = JellyShapes.Pill
                 ),
             colors = CardDefaults.cardColors(
@@ -366,7 +366,13 @@ private fun SearchBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    // The 48dp clear target below replaces most of the
+                    // vertical padding so the bar height does not grow
+                    // when the clear button appears.
+                    .padding(
+                        horizontal = 18.dp,
+                        vertical = if (query.isEmpty()) 14.dp else 2.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -415,7 +421,7 @@ private fun SearchBar(
                 if (query.isNotEmpty()) {
                     IconButton(
                         onClick = { onQueryChange("") },
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
