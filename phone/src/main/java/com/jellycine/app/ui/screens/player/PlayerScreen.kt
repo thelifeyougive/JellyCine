@@ -1,6 +1,9 @@
 package com.jellycine.app.ui.screens.player
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.view.*
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
@@ -56,6 +59,37 @@ fun PlayerScreen(
 ) {
     val context = LocalContext.current
     val platform = remember(context) { AndroidPlayerPlatform(context) }
+    // Belt-and-braces landscape force on the actual phone path:
+    // fixed LANDSCAPE (not SENSOR_LANDSCAPE, which does not rotate a
+    // portrait-held / rotation-locked phone, leaving video tiny and
+    // letterboxed in portrait). Refcounted so an overlapping player
+    // disposing cannot restore portrait under the surviving one.
+    DisposableEffect(context) {
+        val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()
+        if (activity != null) {
+            if (landscapeForceCount == 0) {
+                activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
+                    hide(WindowInsetsCompat.Type.systemBars())
+                    systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                }
+            }
+            landscapeForceCount++
+        }
+        onDispose {
+            if (activity != null) {
+                landscapeForceCount = (landscapeForceCount - 1).coerceAtLeast(0)
+                if (landscapeForceCount == 0) {
+                    activity.requestedOrientation =
+                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+                        .show(WindowInsetsCompat.Type.systemBars())
+                }
+            }
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val playerPreferences = remember { PlayerPreferences(context) }
     val useDeviceVolumeInPlayer = remember { playerPreferences.isUseDeviceVolumeInPlayerEnabled() }
@@ -186,6 +220,8 @@ fun PlayerScreen(
         )
     }
 }
+
+private var landscapeForceCount = 0
 
 private fun trimImageMemoryCacheForPlayback(context: Context) {
     runCatching {
