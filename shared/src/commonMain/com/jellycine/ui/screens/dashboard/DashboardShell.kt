@@ -3,7 +3,15 @@ package com.jellycine.ui.screens.dashboard
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.*
@@ -13,7 +21,12 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.*
+import com.jellycine.resources.*
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 import kotlin.math.*
+import org.jetbrains.compose.resources.stringResource
 
 class DashboardShellScope internal constructor(
     val currentRoute: String,
@@ -167,16 +180,26 @@ fun DashboardShell(
     )
     val stateHolder = rememberSaveableStateHolder()
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(JellyTokens.Canvas)
     ) {
+        // Tablet / wide-screen: floating glass sidebar replaces the
+        // bottom bar. Below 600dp the phone layout is unchanged.
+        val useSidebar = maxWidth >= 600.dp
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = currentRoute,
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(
+                        if (useSidebar) {
+                            Modifier.padding(start = 252.dp)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .then(
                         if (isNetworkAvailable) {
                             Modifier.nestedScroll(bottomBarScrollConnection)
@@ -204,19 +227,177 @@ fun DashboardShell(
 
             scope.overlay()
 
-            DashboardNavigationBar(
-                currentRoute = currentRoute,
-                isNetworkAvailable = isNetworkAvailable,
-                onNavigate = navigateTo,
+            if (useSidebar) {
+                WideGlassSidebar(
+                    currentRoute = currentRoute,
+                    isNetworkAvailable = isNetworkAvailable,
+                    onNavigate = navigateTo,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 16.dp, top = 16.dp, bottom = 16.dp)
+                )
+            } else {
+                DashboardNavigationBar(
+                    currentRoute = currentRoute,
+                    isNetworkAvailable = isNetworkAvailable,
+                    onNavigate = navigateTo,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer {
+                            translationY = bottomBarTranslationPx
+                            alpha = bottomBarAlpha
+                            clip = false
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                )
+            }
+        }
+    }
+}
+
+
+/**
+ * Stage 3 tablet/wide sidebar: 220dp floating frosted-glass panel,
+ * 28dp corners, detached 16dp from the edge. Existing destinations
+ * only (Home, Library/Discover, My List/Favorites, Settings) plus a
+ * Search pill; Shows/Movies/Recently Added have no shared-shell
+ * destination to map to without new navigation.
+ */
+@Composable
+private fun WideGlassSidebar(
+    currentRoute: String,
+    isNetworkAvailable: Boolean,
+    onNavigate: (DashboardDestination) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val destinations = if (isNetworkAvailable) {
+        listOf(
+            DashboardDestination.Home,
+            DashboardDestination.MyMedia,
+            DashboardDestination.Favorites,
+            DashboardDestination.Settings
+        )
+    } else {
+        listOf(
+            DashboardDestination.Home,
+            DashboardDestination.Settings
+        )
+    }
+    Column(
+        modifier = modifier
+            .width(220.dp)
+            .fillMaxHeight()
+            .glassSurface(shape = JellyShapes.Sidebar)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
+        ) {
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .graphicsLayer {
-                        translationY = bottomBarTranslationPx
-                        alpha = bottomBarAlpha
-                        clip = false
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                    }
+                    .size(36.dp)
+                    .background(JellyTokens.GlassFillStrong, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Person,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = "JellyCine",
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                maxLines = 1
             )
+        }
+
+        if (isNetworkAvailable) {
+            val searchSelected = currentRoute == DashboardDestination.Search.route
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        if (searchSelected) Color.White else JellyTokens.GlassFill,
+                        RoundedCornerShape(percent = 50)
+                    )
+                    .clickable { onNavigate(DashboardDestination.Search) }
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = if (searchSelected) {
+                        JellyTokens.PrimaryButtonText
+                    } else {
+                        Color.White.copy(alpha = 0.75f)
+                    },
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(Res.string.search),
+                    color = if (searchSelected) {
+                        JellyTokens.PrimaryButtonText
+                    } else {
+                        Color.White.copy(alpha = 0.75f)
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        destinations.forEach { destination ->
+            val isSelected = currentRoute == destination.route
+            val contentColor = if (isSelected) {
+                JellyTokens.PrimaryButtonText
+            } else {
+                Color.White.copy(alpha = 0.75f)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        if (isSelected) Color.White else Color.Transparent,
+                        RoundedCornerShape(percent = 50)
+                    )
+                    .clickable { onNavigate(destination) }
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = if (isSelected) {
+                        destination.selectedIcon
+                    } else {
+                        destination.unselectedIcon
+                    },
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(destination.title),
+                    color = contentColor,
+                    fontSize = 14.sp,
+                    fontWeight = if (isSelected) {
+                        androidx.compose.ui.text.font.FontWeight.Bold
+                    } else {
+                        androidx.compose.ui.text.font.FontWeight.SemiBold
+                    },
+                    maxLines = 1
+                )
+            }
         }
     }
 }
