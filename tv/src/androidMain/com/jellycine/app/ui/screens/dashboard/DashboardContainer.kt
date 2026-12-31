@@ -146,7 +146,8 @@ fun DashboardContainer(
                 DashboardDestination.Settings.route,
                 DashboardDestination.Library.route,
                 DashboardDestination.Favorites.route,
-                DashboardDestination.Memory.route
+                DashboardDestination.Memory.route,
+                DashboardDestination.Search.route
             ) && previousRoute != currentRoute && returnFocusKey.value == null
         ) {
             navController.visibleEntries.first { entries -> entries.size == 1 }
@@ -278,7 +279,8 @@ fun DashboardContainer(
                 destinations = destinations,
                 currentRoute = currentRoute,
                 entryFocusRequester = dashboardFocus.sidebar,
-                onMoveRight = { focusContent() },
+                onMoveRight = {},
+                onMoveDown = { focusContent() },
                 onDestinationSelected = navigateToDestination,
                 modifier = Modifier.align(Alignment.TopCenter)
             )

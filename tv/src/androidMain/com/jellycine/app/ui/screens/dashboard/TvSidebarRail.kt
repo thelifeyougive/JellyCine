@@ -134,10 +134,21 @@ internal fun TvSidebarRail(
     currentRoute: String,
     entryFocusRequester: FocusRequester? = null,
     onMoveRight: () -> Unit,
+    // When supplied, D-pad Down is consumed only if this returns true
+    // (focus actually moved into content). Legacy callers that only
+    // pass onMoveRight keep the old always-consume behaviour, since
+    // changing onMoveRight's type would break those call sites.
+    onMoveDown: (() -> Boolean)? = null,
     onDestinationSelected: (DashboardDestination) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val moveDown: () -> Boolean = {
+        onMoveDown?.invoke() ?: run {
+            onMoveRight()
+            true
+        }
+    }
     val currentItemRequester = entryFocusRequester ?: remember { FocusRequester() }
     // Entry focus lands on the selected tab; Shows/Movies open ViewAll
     // outside this NavHost, so fall back to Home when route is unknown.
@@ -150,7 +161,7 @@ internal fun TvSidebarRail(
             isSelected = currentRoute == destination.route,
             iconOnly = iconOnly,
             focusRequester = currentItemRequester.takeIf { entryRoute == destination.route },
-            onMoveDown = onMoveRight,
+            onMoveDown = moveDown,
             onClick = { onDestinationSelected(destination) }
         )
     }
@@ -183,7 +194,7 @@ internal fun TvSidebarRail(
                     focusRequester = currentItemRequester.takeIf {
                         entryRoute == DashboardDestination.Profile.route
                     },
-                    onMoveDown = onMoveRight,
+                    onMoveDown = moveDown,
                     onClick = { onDestinationSelected(DashboardDestination.Profile) }
                 )
             }
@@ -193,6 +204,7 @@ internal fun TvSidebarRail(
             // Centered floating glass pill cluster.
             Row(
                 modifier = Modifier
+                    .background(JellyTokens.GlassScrim, JellyShapes.Pill)
                     .glassSurface(shape = JellyShapes.Pill)
                     .padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -225,7 +237,17 @@ internal fun TvSidebarRail(
             Spacer(modifier = Modifier.weight(1f))
 
             if (DashboardDestination.Settings in destinations) {
-                item(DashboardDestination.Settings, true)
+                TvTopNavItem(
+                    destination = DashboardDestination.Settings,
+                    isSelected = currentRoute == DashboardDestination.Settings.route,
+                    iconOnly = true,
+                    standaloneScrim = true,
+                    focusRequester = currentItemRequester.takeIf {
+                        entryRoute == DashboardDestination.Settings.route
+                    },
+                    onMoveDown = moveDown,
+                    onClick = { onDestinationSelected(DashboardDestination.Settings) }
+                )
                 Spacer(modifier = Modifier.width(14.dp))
             }
 
@@ -257,8 +279,9 @@ private fun TvTopNavItem(
     destination: DashboardDestination,
     isSelected: Boolean,
     iconOnly: Boolean,
+    standaloneScrim: Boolean = false,
     focusRequester: FocusRequester?,
-    onMoveDown: () -> Unit,
+    onMoveDown: () -> Boolean,
     onClick: () -> Unit
 ) {
     var isFocused by remember(destination.route) { mutableStateOf(false) }
@@ -270,11 +293,12 @@ private fun TvTopNavItem(
         ),
         label = "tv_top_nav_item_scale"
     )
-    val highlighted = isFocused || isSelected
-    val contentColor = if (highlighted) {
-        JellyTokens.PrimaryButtonText
-    } else {
-        Color.White.copy(alpha = 0.75f)
+    // Focused is the solid white pill; selected (not focused) is a
+    // glass pill with white text, so the two states are distinct.
+    val contentColor = when {
+        isFocused -> JellyTokens.PrimaryButtonText
+        isSelected -> Color.White
+        else -> Color.White.copy(alpha = 0.75f)
     }
 
     Row(
@@ -292,13 +316,25 @@ private fun TvTopNavItem(
                 scaleY = scale
             }
             .clip(ItemShape)
-            .background(if (highlighted) Color.White else Color.Transparent)
+            .then(
+                if (standaloneScrim) {
+                    Modifier.background(JellyTokens.GlassScrim, ItemShape)
+                } else {
+                    Modifier
+                }
+            )
+            .background(
+                when {
+                    isFocused -> Color.White
+                    isSelected -> Color.White.copy(alpha = 0.15f)
+                    else -> Color.Transparent
+                }
+            )
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type == KeyEventType.KeyDown &&
                     keyEvent.key == Key.DirectionDown
                 ) {
                     onMoveDown()
-                    true
                 } else {
                     false
                 }
@@ -320,7 +356,7 @@ private fun TvTopNavItem(
                 text = stringResource(destination.labelRes),
                 color = contentColor,
                 fontSize = 14.sp,
-                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.SemiBold,
+                fontWeight = if (isFocused || isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -331,7 +367,7 @@ private fun TvTopNavItem(
 @Composable
 private fun TvTopNavProfile(
     focusRequester: FocusRequester?,
-    onMoveDown: () -> Unit,
+    onMoveDown: () -> Boolean,
     onClick: () -> Unit
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -367,6 +403,7 @@ private fun TvTopNavProfile(
                 scaleY = scale
             }
             .clip(ItemShape)
+            .background(JellyTokens.GlassScrim, ItemShape)
             .background(
                 if (isFocused) Color.White else JellyTokens.GlassFill
             )
@@ -380,7 +417,6 @@ private fun TvTopNavProfile(
                     keyEvent.key == Key.DirectionDown
                 ) {
                     onMoveDown()
-                    true
                 } else {
                     false
                 }
