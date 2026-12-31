@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.theme.JellyTokens
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,8 +48,8 @@ fun SectionLabel(title: String) {
     Text(
         text = title.uppercase(),
         style = MaterialTheme.typography.labelLarge,
-        color = Color.White,
-        modifier = Modifier.padding(start = 4.dp)
+        color = JellyTokens.TextSecondary,
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp)
     )
 }
 
@@ -58,12 +59,12 @@ fun SettingsSection(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
         border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            width = JellyTokens.GlassStrokeWidth,
+            color = JellyTokens.GlassStroke
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column { content() }
@@ -74,7 +75,8 @@ fun SettingsSection(
 fun SettingsDivider() {
     HorizontalDivider(
         thickness = 1.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        color = Color.White.copy(alpha = 0.08f),
+        modifier = Modifier.padding(horizontal = 16.dp)
     )
 }
 
@@ -179,7 +181,7 @@ fun BaseSettingsItem(
                             !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                             else -> accentColor.copy(alpha = 0.16f)
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
             } else {
                 Modifier
@@ -258,7 +260,7 @@ fun ValueSliderSettingsItem(
                     .size(42.dp)
                     .background(
                         color = accentColor.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -426,7 +428,7 @@ fun ConnectionStatusBadge(
     contentColor: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(999.dp),
         color = containerColor,
         contentColor = contentColor,
         border = BorderStroke(1.dp, contentColor.copy(alpha = 0.24f))
@@ -481,7 +483,7 @@ fun SettingsItem(
                         MaterialTheme.colorScheme.error.copy(alpha = 0.1f)
                     else
                         accentColor.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {

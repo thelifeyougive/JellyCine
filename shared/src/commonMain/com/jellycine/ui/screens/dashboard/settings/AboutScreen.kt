@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jellycine.resources.*
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyTokens
 
 const val GithubUrl = "https://github.com/sureshfizzy/JellyCine"
 const val PrivacyUrl = "https://github.com/sureshfizzy/JellyCine/blob/main/PRIVACY"
@@ -235,9 +236,9 @@ private fun AboutSectionCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceNavyDim),
-        border = BorderStroke(1.dp, AppColors.Border),
-        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+        border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
+        shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(content = content)
@@ -261,7 +262,7 @@ private fun AboutActionRow(
         Surface(
             modifier = Modifier.size(40.dp),
             color = AppColors.BlueLight.copy(alpha = 0.12f),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(14.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(

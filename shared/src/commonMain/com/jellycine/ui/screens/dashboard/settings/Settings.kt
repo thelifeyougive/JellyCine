@@ -26,7 +26,9 @@ import org.jetbrains.compose.resources.stringResource
 import com.jellycine.data.network.sameServerUrl
 import com.jellycine.data.repository.SavedServer
 import com.jellycine.ui.components.common.ProfileImageLoader
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyTokens
 
 /**
  * Shared settings tab. Rows whose destination is `null` are hidden, so each platform shows only what it supports.
@@ -84,6 +86,7 @@ fun Settings(
 
     Scaffold(
         modifier = modifier,
+        containerColor = Color(0xFF050507),
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(Res.string.settings)) },
@@ -117,10 +120,17 @@ fun Settings(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp),
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(bottom = 96.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            // innerPadding already includes the navigation-bar
+            // inset that dashboardBottomClearance() also adds.
+            contentPadding = PaddingValues(
+                bottom = maxOf(
+                    dashboardBottomClearance() - innerPadding.calculateBottomPadding(),
+                    16.dp
+                )
+            )
         ) {
-            item {
+            item(key = "profile", contentType = "settings_profile") {
                 UserProfileSection(
                     user = uiState.user,
                     username = uiState.username ?: stringResource(Res.string.settings_unknown_user),
@@ -139,6 +149,7 @@ fun Settings(
             }
 
             settingsGroup(
+                "playback_display",
                 Res.string.settings_section_playback_display,
                 buildList {
                     onNavigateToInterfaceSettings?.let { openInterface ->
@@ -178,6 +189,7 @@ fun Settings(
             )
 
             settingsGroup(
+                "downloads_network",
                 Res.string.settings_section_downloads_network,
                 buildList {
                     if (showOfflineOptions) {
@@ -227,6 +239,7 @@ fun Settings(
             )
 
             settingsGroup(
+                "general",
                 Res.string.settings_section_general,
                 buildList {
                     onNavigateToConnections?.let { openConnections ->
@@ -272,16 +285,18 @@ fun Settings(
             )
 
             deviceInfo?.let { deviceInfoRows ->
-                item { SectionLabel(stringResource(Res.string.settings_device_info)) }
-                item {
-                    SettingsSection {
-                        deviceInfoRows()
+                item(key = "device_info", contentType = "settings_group") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionLabel(stringResource(Res.string.settings_device_info))
+                        SettingsSection {
+                            deviceInfoRows()
+                        }
                     }
                 }
             }
 
             if (showAboutRow && onNavigateToAbout != null) {
-                item {
+                item(key = "about", contentType = "settings_group") {
                     SettingsSection {
                         SettingsItem(
                             icon = Icons.Rounded.Info,
@@ -294,8 +309,9 @@ fun Settings(
                 }
             }
 
-            item { SectionLabel(stringResource(Res.string.settings_account)) }
-            item {
+            item(key = "account", contentType = "settings_group") {
+              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionLabel(stringResource(Res.string.settings_account))
                 SettingsSection {
                     SettingsItem(
                         icon = Icons.AutoMirrored.Rounded.Logout,
@@ -306,6 +322,7 @@ fun Settings(
                         accentColor = AppColors.Red
                     )
                 }
+              }
             }
         }
     }
@@ -351,19 +368,20 @@ fun Settings(
     }
 }
 
-private fun LazyListScope.settingsGroup(title: StringResource, rows: List<@Composable () -> Unit>) {
+private fun LazyListScope.settingsGroup(key: String, title: StringResource, rows: List<@Composable () -> Unit>) {
     if (rows.isEmpty()) return
-    item { SectionLabel(stringResource(title)) }
-    item {
-        SettingsSection {
-            rows.forEachIndexed { index, row ->
-                if (index > 0) {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+    // Header and card are one lazy item: they move together while
+    // scrolling, so a section header can never be overlapped by or
+    // detached from its card, and the 10dp label gap stays tighter
+    // than the 24dp gap between sections.
+    item(key = "settings_group_$key", contentType = "settings_group") {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel(stringResource(title))
+            SettingsSection {
+                rows.forEachIndexed { index, row ->
+                    if (index > 0) SettingsDivider()
+                    row()
                 }
-                row()
             }
         }
     }
@@ -388,15 +406,15 @@ private fun UserProfileSection(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(top = 4.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent
+            containerColor = JellyTokens.GlassFillSoft
         ),
         border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            width = JellyTokens.GlassStrokeWidth,
+            color = JellyTokens.GlassStroke
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(28.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -478,13 +496,13 @@ private fun UserProfileSection(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent
+                    containerColor = JellyTokens.GlassFill
                 ),
                 border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    width = JellyTokens.GlassStrokeWidth,
+                    color = JellyTokens.GlassStroke
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(20.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp)
@@ -662,7 +680,7 @@ private fun SeerrLimitStat(
 ) {
     Surface(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = accentColor.copy(alpha = 0.1f),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.18f))
     ) {

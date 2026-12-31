@@ -28,6 +28,7 @@ import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.model.toBaseItem
 import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
+import com.jellycine.ui.theme.JellyTokens
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -134,12 +135,9 @@ private fun SeerrConnectionCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        ),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+        border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
+        shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(

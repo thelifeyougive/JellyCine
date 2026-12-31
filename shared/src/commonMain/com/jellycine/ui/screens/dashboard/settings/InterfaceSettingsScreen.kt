@@ -27,6 +27,7 @@ import com.jellycine.ui.components.common.SelectionOption
 import com.jellycine.ui.components.common.ThemeMusicSettingsItem
 import com.jellycine.data.repository.AuthRepository
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyTokens
 
 val TrailerLanguageOptions = listOf(
     "en" to "English",
@@ -139,7 +140,7 @@ fun InterfaceSettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(JellyTokens.Canvas)
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -457,7 +458,7 @@ private fun SettingsSubPage(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(JellyTokens.Canvas)
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

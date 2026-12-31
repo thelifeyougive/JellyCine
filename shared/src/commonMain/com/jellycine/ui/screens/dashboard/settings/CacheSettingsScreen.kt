@@ -23,6 +23,7 @@ import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.data.preferences.NetworkPreferences
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyTokens
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -36,7 +37,7 @@ fun CacheSettingsScreen(
     BackHandler { onBackPressed() }
 
     Scaffold(
-        containerColor = Color.Black,
+        containerColor = JellyTokens.Canvas,
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -56,7 +57,7 @@ fun CacheSettingsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Black,
+                    containerColor = JellyTokens.Canvas,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
@@ -66,7 +67,7 @@ fun CacheSettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(JellyTokens.Canvas)
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -125,11 +126,11 @@ fun CacheSettingsScreen(
 private fun CacheSection(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceDim),
-        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.GlassFillSoft),
+        shape = RoundedCornerShape(24.dp),
         border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = Color.White.copy(alpha = 0.14f)
+            width = JellyTokens.GlassStrokeWidth,
+            color = JellyTokens.GlassStroke
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -257,7 +258,7 @@ private fun CacheSizeValueDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.Black,
+        containerColor = JellyTokens.Canvas,
         titleContentColor = Color.White,
         textContentColor = Color.White,
         title = { Text(stringResource(Res.string.cache_settings_cache_size_dialog_title)) },
