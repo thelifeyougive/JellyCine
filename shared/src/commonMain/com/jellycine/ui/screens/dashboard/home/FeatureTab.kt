@@ -112,12 +112,17 @@ fun FeatureTab(
     trailerLanguage: String = "",
     verticalParallaxOffsetPx: Float = 0f,
     onItemClick: (BaseItemDto) -> Unit = {},
+    // Direct playback for the hero Play pill. Null (other callers)
+    // hides the Play pill entirely; the card and More Info still
+    // open detail via onItemClick.
+    onPlay: ((String) -> Unit)? = null,
     trailerPlayer: (@Composable (url: String, modifier: Modifier, onCompleted: () -> Unit) -> Unit)? = null,
     onFeaturedShown: ((List<BaseItemDto>) -> Unit)? = null,
     heroState: FeatureHeroState = remember { FeatureHeroState() },
     topBar: @Composable () -> Unit = {}
 ) {
     val context = LocalPlatformContext.current
+    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
     val screenWidth = with(density) { containerSize.width.toDp() }
@@ -505,6 +510,25 @@ fun FeatureTab(
                                 images = cachedImages,
                                 headers = headers,
                                 onClick = { onItemClick(item) },
+                                onPlay = onPlay?.let { play ->
+                                    {
+                                        scope.launch {
+                                            val itemId = item.id
+                                            // Series play their next-up (or
+                                            // first) episode, same resolution
+                                            // as the TV hero.
+                                            val playItemId = if (item.type == "Series" && itemId != null) {
+                                                mediaRepository.getNextUpItems(seriesId = itemId, limit = 1)
+                                                    .getOrNull()?.firstOrNull()?.id
+                                                    ?: mediaRepository.getEpisodes(seriesId = itemId, limit = 1)
+                                                        .getOrNull()?.firstOrNull()?.id
+                                            } else {
+                                                itemId
+                                            }
+                                            playItemId?.let(play)
+                                        }
+                                    }
+                                },
                                 heroSizing = heroSizing,
                                 modifier = heroCardWidth?.let { Modifier.width(it) }
                                     ?: Modifier.fillParentMaxWidth(heroSizing.cardWidthFraction),
@@ -722,6 +746,7 @@ private fun FeatureHeroCard(
     images: FeatureCardImages?,
     headers: NetworkHeaders,
     onClick: () -> Unit,
+    onPlay: (() -> Unit)? = null,
     heroSizing: FeatureHeroSizing,
     modifier: Modifier = Modifier,
     isAutoplayTrailersEnabled: Boolean = false,
@@ -971,7 +996,8 @@ private fun FeatureHeroCard(
 
                 HeroActionPills(
                     isCompactHero = isCompactHero,
-                    onClick = onClick
+                    onClick = onClick,
+                    onPlay = onPlay
                 )
             }
         }
@@ -1098,33 +1124,34 @@ private fun HeroMetaAndGenres(
 }
 
 /**
- * White Play pill + glass More Info pill. The hero only exposes the
- * detail callback (no favorite/watchlist or direct-play callback in
- * scope), so both pills open the detail screen, where Play and
- * My List actually live; neither pill pretends to do more.
+ * White Play pill (only when a real playback callback is supplied)
+ * + glass More Info pill, which opens detail like the card itself.
  */
 @Composable
 private fun HeroActionPills(
     isCompactHero: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onPlay: (() -> Unit)? = null
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
     ) {
-        HeroPillButton(
-            label = stringResource(Res.string.play),
-            isPrimary = true,
-            isCompactHero = isCompactHero,
-            onClick = onClick
-        ) { tint ->
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp)
-            )
+        if (onPlay != null) {
+            HeroPillButton(
+                label = stringResource(Res.string.play),
+                isPrimary = true,
+                isCompactHero = isCompactHero,
+                onClick = onPlay
+            ) { tint ->
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
         HeroPillButton(
             label = stringResource(Res.string.dashboard_more_info),
@@ -1180,7 +1207,7 @@ private fun HeroPillButton(
                 indication = null,
                 onClick = onClick
             )
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             .padding(
                 horizontal = if (isCompactHero) 14.dp else 20.dp,
                 vertical = if (isCompactHero) 8.dp else 11.dp
