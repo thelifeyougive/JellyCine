@@ -1,5 +1,6 @@
 package com.jellycine.ui.components.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -20,6 +21,34 @@ import androidx.compose.ui.unit.*
 import com.jellycine.resources.Res
 import com.jellycine.resources.cd_back_button
 import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Opaque canvas scrim over the status-bar strip (plus a short fade
+ * tail below it) so scrolled posters/chips never slide under the
+ * status icons. Height derives from the real inset, so it is a
+ * no-op where there is no status bar (TV). Place last-but-one in a
+ * Box: above scrolling content, below top chrome controls, which
+ * are all statusBarsPadding()'d below the strip.
+ */
+@Composable
+fun BoxScope.StatusBarScrim() {
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    if (statusTop <= 0.dp) return
+    val tail = 12.dp
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .height(statusTop + tail)
+            .background(
+                Brush.verticalGradient(
+                    0f to Color(0xFF050507).copy(alpha = 0.96f),
+                    (statusTop / (statusTop + tail)) to Color(0xFF050507).copy(alpha = 0.92f),
+                    1f to Color.Transparent
+                )
+            )
+    )
+}
 
 private fun compactProgress(
     firstVisibleItemIndex: Int,
