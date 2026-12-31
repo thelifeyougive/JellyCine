@@ -17,10 +17,14 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
@@ -39,6 +43,7 @@ import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.ui.theme.glassSurface
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ControlsOverlay(
     title: String,
@@ -74,6 +79,9 @@ fun ControlsOverlay(
     onPlayPreviousEpisode: () -> Unit = {},
     onPlayNextEpisode: () -> Unit = {},
     onScrubStateChange: (Boolean) -> Unit = {},
+    // Settings/chapters sheets live in this overlay; the host pauses
+    // its controls auto-hide while either sheet is open.
+    onSheetOpenChange: (Boolean) -> Unit = {},
     // Existing player volume/brightness (gesture state in PlayerContent),
     // surfaced as sliders when the host provides them. Null = hidden.
     volumeLevel: Float? = null,
@@ -85,6 +93,19 @@ fun ControlsOverlay(
     var scrubPreviewProgress by remember { mutableStateOf<Float?>(null) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showChaptersSheet by remember { mutableStateOf(false) }
+    var logoFailed by remember(mediaLogoUrl) { mutableStateOf(false) }
+    val currentOnSheetOpenChange by rememberUpdatedState(onSheetOpenChange)
+    LaunchedEffect(showSettingsSheet, showChaptersSheet) {
+        currentOnSheetOpenChange(showSettingsSheet || showChaptersSheet)
+    }
+    DisposableEffect(Unit) {
+        onDispose { currentOnSheetOpenChange(false) }
+    }
+    // Back closes an open sheet before the host's BackHandler exits.
+    BackHandler(enabled = showSettingsSheet || showChaptersSheet) {
+        showSettingsSheet = false
+        showChaptersSheet = false
+    }
     val logoRequest = remember(context, mediaLogoUrl) {
         mediaLogoUrl?.takeIf { it.isNotBlank() }?.let { url ->
             ImageRequest.Builder(context)
@@ -106,7 +127,8 @@ fun ControlsOverlay(
     val useHdrBadge = hdrBadgeLabel == "HDR"
     val useDolbyVisionBadge = hdrBadgeLabel == "DV"
 
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val narrowWidth = maxWidth < 560.dp
         // Top / bottom gradient scrims
         Box(
             modifier = Modifier
@@ -150,14 +172,15 @@ fun ControlsOverlay(
                     )
                 }
                 Spacer(modifier = Modifier.width(14.dp))
-                if (logoRequest != null) {
+                if (logoRequest != null && !logoFailed) {
                     AsyncImage(
                         model = logoRequest,
                         contentDescription = "$title logo",
                         contentScale = ContentScale.Fit,
+                        onError = { logoFailed = true },
                         modifier = Modifier
                             .height(42.dp)
-                            .widthIn(min = 42.dp, max = 260.dp)
+                            .widthIn(min = 42.dp, max = if (narrowWidth) 150.dp else 200.dp)
                     )
                 } else if (title.isNotBlank()) {
                     Text(
@@ -175,7 +198,7 @@ fun ControlsOverlay(
                     Slider(
                         value = volumeLevel.coerceIn(0f, 1f),
                         onValueChange = { onVolumeChange(it.coerceIn(0f, 1f)) },
-                        modifier = Modifier.width(120.dp),
+                        modifier = Modifier.width(if (narrowWidth) 72.dp else 120.dp),
                         colors = SliderDefaults.colors(
                             thumbColor = Color.White,
                             activeTrackColor = Color.White,
@@ -230,8 +253,8 @@ fun ControlsOverlay(
             Row(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    .padding(horizontal = if (narrowWidth) 16.dp else 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (narrowWidth) 14.dp else 28.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (canPlayPreviousEpisode) {
@@ -415,8 +438,8 @@ fun ControlsOverlay(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier
-                                    .clickable { onShowMediaInfo() }
-                                    .padding(vertical = 4.dp)
+                                    .clickable(role = Role.Button) { onShowMediaInfo() }
+                                    .padding(horizontal = 2.dp, vertical = 11.dp)
                             )
                             if (chapterMarkers.isNotEmpty()) {
                                 Text(
@@ -425,8 +448,8 @@ fun ControlsOverlay(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier
-                                        .clickable { showChaptersSheet = true }
-                                        .padding(vertical = 4.dp)
+                                        .clickable(role = Role.Button) { showChaptersSheet = true }
+                                        .padding(horizontal = 2.dp, vertical = 11.dp)
                                 )
                             }
                         }
@@ -604,6 +627,7 @@ private fun GlassCircleButton(
     Box(
         modifier = Modifier
             .size(size)
+            .clip(CircleShape)
             .glassSurface(
                 shape = CircleShape,
                 fill = if (strong) JellyTokens.GlassFillStrong else JellyTokens.GlassFill
@@ -627,7 +651,11 @@ private fun GlassVerticalSlider(
         modifier = modifier
             .width(36.dp)
             .height(150.dp)
+            .clip(JellyShapes.Pill)
             .glassSurface(shape = JellyShapes.Pill)
+            // Padding before size/pointer handling so tap/drag offsets
+            // map onto the inner fill track, not the outer glass box.
+            .padding(6.dp)
             .onSizeChanged { heightPx = it.height }
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
@@ -648,8 +676,7 @@ private fun GlassVerticalSlider(
                         )
                     }
                 }
-            }
-            .padding(6.dp),
+            },
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(
@@ -666,6 +693,10 @@ private fun BoxScope.PlayerSheet(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val density = LocalDensity.current
+    val sheetMaxHeight = with(density) {
+        LocalWindowInfo.current.containerSize.height.toDp() * 0.85f
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -687,7 +718,15 @@ private fun BoxScope.PlayerSheet(
                 color = JellyTokens.GlassStroke,
                 shape = JellyShapes.Container
             )
-            .clickable(enabled = false) {}
+            .heightIn(max = sheetMaxHeight)
+            .clip(JellyShapes.Container)
+            .verticalScroll(rememberScrollState())
+            // Consume taps on the sheet itself so they do not fall
+            // through to the scrim and dismiss it.
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {}
             .padding(horizontal = 22.dp, vertical = 14.dp),
         content = content
     )
@@ -702,8 +741,9 @@ private fun SheetRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
+            .padding(horizontal = 6.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -782,7 +822,9 @@ private fun SeekBar(
         targetValue = if (dragActive) 0.52f else 0.36f,
         label = "seekThumbRadius"
     )
-    val bubbleYOffsetPx = with(density) { (-42).dp.roundToPx() }
+    // Hit area is 28dp tall with the 12dp canvas at the bottom, so the
+    // bubble offset is 16dp less than it was for a 12dp-tall box.
+    val bubbleYOffsetPx = with(density) { (-26).dp.roundToPx() }
 
     LaunchedEffect(progress) {
         if (!dragActive) {
@@ -792,7 +834,7 @@ private fun SeekBar(
 
     Box(
         modifier = modifier
-            .height(PROGRESS_BAR_HEIGHT_DP.dp)
+            .height(28.dp)
             .onSizeChanged { widthPx = it.width }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -846,7 +888,10 @@ private fun SeekBar(
                 .zIndex(1f)
                 .offset {
                     val thumbCenterX = (widthPx * renderedProgress).roundToInt()
-                    IntOffset(thumbCenterX - 32.dp.roundToPx(), bubbleYOffsetPx)
+                    val bubbleHalfPx = 32.dp.roundToPx()
+                    val bubbleX = (thumbCenterX - bubbleHalfPx)
+                        .coerceIn(0, (widthPx - bubbleHalfPx * 2).coerceAtLeast(0))
+                    IntOffset(bubbleX, bubbleYOffsetPx)
                 },
             enter = fadeIn(),
             exit = fadeOut()

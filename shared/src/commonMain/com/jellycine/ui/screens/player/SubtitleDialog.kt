@@ -216,7 +216,7 @@ private fun ColumnScope.SearchList(
                 )
             }
         }
-        items(found) { info ->
+        itemsIndexed(found, key = { index, info -> "${info.id}-$index" }) { _, info ->
             val details = listOfNotNull(
                 if (info.isHashMatch == true) stringResource(Res.string.subtitle_search_hash_match) else null,
                 info.providerName,
@@ -307,7 +307,11 @@ private fun TabPill(label: String, isSelected: Boolean, onSelected: () -> Unit, 
 
 @Composable
 private fun StepButton(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(32.dp)) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(32.dp).clip(CircleShape)
+    ) {
         RowIcon(icon, if (enabled) JellyTokens.TextSecondary else JellyTokens.TextMuted)
     }
 }

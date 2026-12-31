@@ -21,7 +21,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +87,7 @@ data class HardwareAccelerationInfo(
     val performanceMetrics: String? = null
 )
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MediaInfoDialog(
     mediaInfo: MediaMetadataInfo,
@@ -92,6 +100,8 @@ fun MediaInfoDialog(
     val panelWidth = (screenWidth * if (compact) 0.80f else 0.31f).coerceIn(240.dp, 390.dp)
     val horizontalInset = if (compact) 14.dp else 34.dp
     val popupOffset = with(density) { IntOffset(horizontalInset.roundToPx(), 0) }
+
+    BackHandler(onBack = onDismiss)
 
     Popup(
         alignment = Alignment.CenterStart,
@@ -154,8 +164,13 @@ fun MediaInfoDialog(
                         .align(Alignment.TopEnd)
                         .padding(top = 10.dp, end = 12.dp)
                         .size(24.dp)
+                        .clip(CircleShape)
                         .background(JellyTokens.GlassFillSoft, CircleShape)
                         .border(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke, CircleShape)
+                        .semantics {
+                            contentDescription = "Close media info"
+                            role = Role.Button
+                        }
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {

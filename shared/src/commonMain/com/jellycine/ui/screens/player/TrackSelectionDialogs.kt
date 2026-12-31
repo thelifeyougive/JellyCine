@@ -150,7 +150,12 @@ internal fun PlayerPanel(
                 contentColor = JellyTokens.TextPrimary
             ) {
                 Box(
-                    modifier = if (isLandscape) {
+                    // Consume taps on the panel so they do not fall
+                    // through the Surface to the dismiss scrim behind it.
+                    modifier = Modifier
+                        .pointerInput(Unit) { detectTapGestures {} }
+                        .then(
+                            if (isLandscape) {
                         // iOS safe areas cover both sides in landscape; the cutout is only on its real side.
                         Modifier
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
@@ -160,11 +165,14 @@ internal fun PlayerPanel(
                                     .exclude(WindowInsets(left = PanelContentPadding, right = PanelContentPadding))
                             )
                             .width(PanelWidth)
-                    } else {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                            } else {
+                                Modifier.windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                                    )
+                                )
+                            }
                         )
-                    }
                 ) {
                     ProvideTextStyle(LocalTextStyle.current.copy(letterSpacing = 0.sp)) {
                         content()
@@ -278,7 +286,9 @@ internal fun PanelHeader(title: String, onDismiss: () -> Unit) {
         )
         IconButton(
             onClick = onDismiss,
-            modifier = Modifier.glassSurface(shape = CircleShape, fill = JellyTokens.GlassFillSoft)
+            modifier = Modifier
+                .clip(CircleShape)
+                .glassSurface(shape = CircleShape, fill = JellyTokens.GlassFillSoft)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Close,

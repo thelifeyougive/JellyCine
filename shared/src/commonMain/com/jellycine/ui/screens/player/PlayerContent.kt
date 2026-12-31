@@ -79,6 +79,9 @@ fun PlayerContent(
     var showAudioTranscodingDialog by remember { mutableStateOf(false) }
     var pendingStreamingQualitySelection by remember { mutableStateOf<String?>(null) }
     var showMediaInfo by remember { mutableStateOf(false) }
+    // Settings/chapters sheets owned by ControlsOverlay; while open the
+    // controls must not auto-hide out from under the sheet.
+    var isSheetOpen by remember { mutableStateOf(false) }
     val isPanelOpen = showAudioTrackDialog ||
         showSubtitleTrackDialog ||
         showStreamingQualityDialog ||
@@ -233,8 +236,14 @@ fun PlayerContent(
         }
     }
 
-    LaunchedEffect(uiState.controlsVisible, playerState.hasStartedPlayback, autoHideKey, isScrubbing) {
-        if (uiState.controlsVisible && playerState.hasStartedPlayback && !isScrubbing) {
+    LaunchedEffect(
+        uiState.controlsVisible,
+        playerState.hasStartedPlayback,
+        autoHideKey,
+        isScrubbing,
+        isSheetOpen
+    ) {
+        if (uiState.controlsVisible && playerState.hasStartedPlayback && !isScrubbing && !isSheetOpen) {
             delay(CONTROLS_HIDE_AFTER_MS)
             uiState = uiState.copy(controlsVisible = false)
         }
@@ -295,17 +304,19 @@ fun PlayerContent(
 
     // Same volume/brightness application the gestures use, also driven by
     // the overlay sliders. No new playback logic.
-    val applyVolumeLevel: (Float) -> Unit = { level ->
+    // showIndicator is true for swipe gestures only; the overlay
+    // sliders already show the level, so no indicator pops over them.
+    val applyVolumeLevel: (Float, Boolean) -> Unit = { level, showIndicator ->
         if (!playerState.isLocked) {
             playerVolume = level.coerceIn(0f, 1f)
             if (!useDeviceVolumeInPlayer) {
                 preferences.setPlayerVolume(playerVolume)
             }
             platform.setDeviceVolume(playerVolume)
-            uiState = uiState.copy(volumeLevel = playerVolume)
+            uiState = uiState.copy(volumeLevel = if (showIndicator) playerVolume else null)
         }
     }
-    val applyBrightnessLevel: (Float) -> Unit = { level ->
+    val applyBrightnessLevel: (Float, Boolean) -> Unit = { level, showIndicator ->
         if (!playerState.isLocked) {
             val newPlayerBrightness = level.coerceIn(0.01f, 1f)
             playerBrightness = newPlayerBrightness
@@ -313,7 +324,9 @@ fun PlayerContent(
                 preferences.setPlayerBrightness(newPlayerBrightness)
             }
             platform.setBrightness(newPlayerBrightness)
-            uiState = uiState.copy(brightnessLevel = newPlayerBrightness)
+            uiState = uiState.copy(
+                brightnessLevel = if (showIndicator) newPlayerBrightness else null
+            )
         }
     }
 
@@ -344,12 +357,16 @@ fun PlayerContent(
                     uiState = uiState.copy(seekPosition = seekText, seekSide = side)
                 }
             },
-            onTogglePlayPause = controller::togglePlayPause,
-            onVolumeChange = applyVolumeLevel,
-            onBrightnessChange = { delta ->
-                applyBrightnessLevel(playerBrightness + delta)
+            onTogglePlayPause = {
+                if (!playerState.isLocked) controller.togglePlayPause()
             },
-            onZoomChange = controller::handlePinchZoom,
+            onVolumeChange = { level -> applyVolumeLevel(level, true) },
+            onBrightnessChange = { delta ->
+                applyBrightnessLevel(playerBrightness + delta, true)
+            },
+            onZoomChange = { isZooming ->
+                if (!playerState.isLocked) controller.handlePinchZoom(isZooming)
+            },
             modifier = Modifier.fillMaxSize()
         )
 
@@ -396,11 +413,15 @@ fun PlayerContent(
             playerBrightness = playerBrightness,
             onVolumeLevelChange = { level ->
                 resetAutoHideTimer()
-                applyVolumeLevel(level)
+                applyVolumeLevel(level, false)
             },
             onBrightnessLevelChange = { level ->
                 resetAutoHideTimer()
-                applyBrightnessLevel(level)
+                applyBrightnessLevel(level, false)
+            },
+            onSheetOpenChange = { open ->
+                isSheetOpen = open
+                resetAutoHideTimer()
             }
         )
 
@@ -495,7 +516,8 @@ internal fun BoxScope.PlayerOverlayHost(
     playerVolume: Float,
     playerBrightness: Float,
     onVolumeLevelChange: (Float) -> Unit,
-    onBrightnessLevelChange: (Float) -> Unit
+    onBrightnessLevelChange: (Float) -> Unit,
+    onSheetOpenChange: (Boolean) -> Unit
 ) {
     var nextEpisodeButtonProgress by remember(
         activeCreditsSegment?.startMs,
@@ -617,7 +639,8 @@ internal fun BoxScope.PlayerOverlayHost(
             volumeLevel = playerVolume,
             onVolumeChange = onVolumeLevelChange,
             brightnessLevel = playerBrightness,
-            onBrightnessChange = onBrightnessLevelChange
+            onBrightnessChange = onBrightnessLevelChange,
+            onSheetOpenChange = onSheetOpenChange
         )
     }
 
