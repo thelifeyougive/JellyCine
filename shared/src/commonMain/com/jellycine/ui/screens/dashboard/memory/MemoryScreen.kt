@@ -21,6 +21,7 @@ import com.jellycine.data.repository.*
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.components.screentime.*
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import com.jellycine.ui.screens.dashboard.home.*
 import com.jellycine.ui.screens.screentime.*
 import com.jellycine.util.formatRuntime
@@ -67,7 +68,7 @@ fun MemoryScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize().background(Color.Black),
-        contentPadding = PaddingValues(bottom = 120.dp)
+        contentPadding = PaddingValues(bottom = dashboardBottomClearance())
     ) {
         item(key = "header") {
             BrandHeader(
