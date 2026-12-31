@@ -1,10 +1,12 @@
 package com.jellycine.ui.screens.dashboard.home
 
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
@@ -32,6 +34,8 @@ import com.jellycine.ui.screens.dashboard.GenreSectionSkeleton
 import com.jellycine.ui.screens.dashboard.home.ImageLoader
 import com.jellycine.ui.screens.dashboard.home.ScrollOptimization
 import com.jellycine.ui.screens.dashboard.home.StableBaseItem
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 import kotlinx.datetime.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -399,6 +403,20 @@ fun LibraryItemCard(
     val metadataFontSize = 12.sp
     val metadataLineHeight = 13.sp
 
+    // Bouncy press: scale only while pressed, so TV D-pad focus
+    // behaviour (border/scale from the focus style) is untouched.
+    val cardShape = if (landscapeLayout) JellyShapes.LandscapeCard else JellyShapes.PosterCard
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "library_card_press"
+    )
+
     Column(
         modifier = modifier
             .width(cardWidth)
@@ -406,13 +424,23 @@ fun LibraryItemCard(
     ) {
         Card(
             modifier = Modifier
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .width(cardWidth)
-                .height(imageHeight),
-            shape = RoundedCornerShape(12.dp),
+                .height(imageHeight)
+                .border(
+                    width = JellyTokens.GlassStrokeWidth,
+                    color = JellyTokens.GlassStroke,
+                    shape = cardShape
+                ),
+            shape = cardShape,
             colors = CardDefaults.cardColors(
-                containerColor = Color.Transparent
+                containerColor = JellyTokens.ElevatedSurface
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            interactionSource = interactionSource,
             onClick = onClick
         ) {
             Box(
@@ -432,7 +460,7 @@ fun LibraryItemCard(
                     contentDescription = item.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    cornerRadius = 12,
+                    cornerRadius = if (landscapeLayout) 18 else 16,
                     crossfadeMillis = 0,
                     mediaRepository = mediaRepository,
                     imageHeaders = imageHeaders,
@@ -495,7 +523,7 @@ fun LibraryItemCard(
             ) {
                 Text(
                     text = displayName,
-                    color = Color.White,
+                    color = JellyTokens.TextPrimary,
                     fontSize = titleFontSize,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = titleMaxLines,
@@ -509,7 +537,7 @@ fun LibraryItemCard(
                 if (metadataText.isNotEmpty()) {
                     Text(
                         text = metadataText,
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = JellyTokens.TextSecondary,
                         fontSize = metadataFontSize,
                         lineHeight = metadataLineHeight,
                         maxLines = 1,

@@ -11,7 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
@@ -21,6 +25,7 @@ import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.util.formatRuntime
 import org.jetbrains.compose.resources.*
@@ -145,7 +150,7 @@ fun ContinueWatchingSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(200.dp)
-                        .background(Color.Black),
+                        .background(JellyTokens.Canvas),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -186,7 +191,18 @@ fun ContinueWatchingCard(
     withinSeries: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    val focus = LocalCardFocusStyle.current.card(RoundedCornerShape(18.dp))
+    val focus = LocalCardFocusStyle.current.card(JellyShapes.LandscapeCard)
+    // Bouncy press only; TV D-pad focus ring/scale stays as-is.
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "continue_watching_press"
+    )
     val stableItem = remember(item.id, item.userData) { StableBaseItem.from(item) }
     val unknownTitle = stringResource(Res.string.search_result_unknown_title)
     val unknownEpisode = stringResource(Res.string.search_result_unknown_episode)
@@ -244,13 +260,23 @@ fun ContinueWatchingCard(
         Card(
             modifier = cardModifier
                 .then(focus.art)
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
                 .width(200.dp)
-                .height(120.dp),
-            shape = RoundedCornerShape(18.dp),
+                .height(120.dp)
+                .border(
+                    width = JellyTokens.GlassStrokeWidth,
+                    color = JellyTokens.GlassStroke,
+                    shape = JellyShapes.LandscapeCard
+                ),
+            shape = JellyShapes.LandscapeCard,
             colors = CardDefaults.cardColors(
-                containerColor = Color.Transparent
+                containerColor = JellyTokens.ElevatedSurface
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            interactionSource = interactionSource,
             onClick = onClick
         ) {
             Box(
@@ -302,14 +328,17 @@ fun ContinueWatchingCard(
                     (percentage.toFloat() / 100f).coerceIn(0f, 1f)
                 }
                 if (progress != null) {
+                    // Floating progress pill; red stays progress-only.
                     LinearProgressIndicator(
                         progress = { progress },
                         modifier = Modifier
+                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                             .height(4.dp)
-                            .align(Alignment.BottomCenter),
+                            .clip(JellyShapes.Pill),
                         color = JellyTokens.Accent,
-                        trackColor = Color.White.copy(alpha = 0.3f)
+                        trackColor = Color.White.copy(alpha = 0.28f)
                     )
                 }
 
@@ -326,7 +355,7 @@ fun ContinueWatchingCard(
         ) {
             Text(
                 text = itemName,
-                color = Color.White,
+                color = JellyTokens.TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -340,7 +369,7 @@ fun ContinueWatchingCard(
             if (metadataText.isNotBlank()) {
                 Text(
                     text = metadataText,
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = JellyTokens.TextSecondary,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -1,18 +1,25 @@
 package com.jellycine.ui.screens.dashboard.home
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,7 +75,10 @@ import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
-import com.jellycine.ui.theme.AppColors
+import kotlin.math.round
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 
 data class FeatureCardImages(
     val lowBackdropUrl: String?,
@@ -429,13 +440,32 @@ fun FeatureTab(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black)
+            .background(JellyTokens.Canvas)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(heroViewportHeight)
         ) {
+            // Ambient glow behind the hero card. There is no dominant-color
+            // extraction in the codebase, so this is a soft radial wash in
+            // the existing glass/canvas tones rather than a poster tint.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.14f),
+                                Color.White.copy(alpha = 0.05f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width / 2f, size.height * 0.42f),
+                            radius = size.maxDimension * 0.72f
+                        )
+                        onDrawBehind { drawRect(brush) }
+                    }
+            )
             when {
                 seedGateActive ->
                     FeatureHeroSkeleton(
@@ -448,11 +478,15 @@ fun FeatureTab(
                         modifier = Modifier
                             .fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = carouselSidePadding,
+                            // Inset the hero as a floating 28dp card in every
+                            // height mode; compact mode may already pad more.
+                            start = maxOf(carouselSidePadding, JellyTokens.ScreenMarginPhone),
                             top = heroSizing.carouselTopPadding,
-                            end = carouselSidePadding
+                            end = maxOf(carouselSidePadding, JellyTokens.ScreenMarginPhone)
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(heroSizing.carouselItemSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            maxOf(heroSizing.carouselItemSpacing, 12.dp)
+                        ),
                         flingBehavior = featuredFlingBehavior
                     ) {
                         items(
@@ -512,7 +546,43 @@ fun FeatureTab(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        val heroItemCount = resolvedFeaturedItems.value.size
+        if (!seedGateActive && heroItemCount > 1) {
+            // Pill pagination dots: the centered card gets a wide white
+            // pill, the rest stay small glass dots.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val activeIndex = ((centeredCardIndex % heroItemCount) + heroItemCount) % heroItemCount
+                repeat(heroItemCount) { index ->
+                    val isActive = index == activeIndex
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (isActive) 20.dp else 6.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "hero_dot_width"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(dotWidth)
+                            .height(6.dp)
+                            .clip(JellyShapes.Pill)
+                            .background(
+                                if (isActive) Color.White
+                                else Color.White.copy(alpha = 0.35f)
+                            )
+                    )
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.height(6.dp))
+        }
     }
 }
 
@@ -543,21 +613,13 @@ fun CategoryChipMenu(
         targetValue = if (expanded) 180f else 0f,
         label = "category_arrow"
     )
-    val pillShape = RoundedCornerShape(18.dp)
-    val glassGradient = Brush.horizontalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = 0.12f),
-            Color.White.copy(alpha = 0.05f)
-        )
-    )
-    val glassBorder = Color.White.copy(alpha = 0.22f)
+    val pillShape = JellyShapes.Pill
 
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
                 .clip(pillShape)
-                .background(glassGradient)
-                .border(1.dp, glassBorder, pillShape)
+                .glassSurface(shape = pillShape)
                 .clickable { expanded = true }
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -603,8 +665,7 @@ fun CategoryChipMenu(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(pillShape)
-                            .background(glassGradient)
-                            .border(1.dp, glassBorder, pillShape)
+                            .glassSurface(shape = pillShape)
                             .clickable {
                                 expanded = false
                                 onCategorySelected(category)
@@ -695,10 +756,18 @@ private fun FeatureHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .height(heroSizing.height),
-        shape = RoundedCornerShape(heroSizing.cardCornerRadius),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        shape = JellyShapes.Hero,
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.ElevatedSurface)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .border(
+                    width = JellyTokens.GlassStrokeWidth,
+                    color = JellyTokens.GlassStroke,
+                    shape = JellyShapes.Hero
+                )
+        ) {
             if (!lowBackdropUrl.isNullOrBlank()) {
                 val lowPainter = rememberAsyncImagePainter(
                     model = heroImageRequest(context, lowBackdropUrl, headers, crossfade = false, allowRgb565 = true)
@@ -728,7 +797,7 @@ private fun FeatureHeroCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black)
+                        .background(JellyTokens.ElevatedSurface)
                 )
             }
 
@@ -765,8 +834,8 @@ private fun FeatureHeroCard(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
                                 0.50f to Color.Transparent,
-                                0.78f to Color.Black.copy(alpha = heroSizing.lowerGradientAlpha),
-                                1.0f to Color.Black.copy(alpha = 0.9f)
+                                0.78f to JellyTokens.Canvas.copy(alpha = heroSizing.lowerGradientAlpha),
+                                1.0f to JellyTokens.Canvas.copy(alpha = 0.9f)
                             )
                         )
                     )
@@ -780,8 +849,8 @@ private fun FeatureHeroCard(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
                                 0.0f to Color.Transparent,
-                                0.5f to Color.Black.copy(alpha = heroSizing.bottomGradientAlpha),
-                                1.0f to Color.Black
+                                0.5f to JellyTokens.Canvas.copy(alpha = heroSizing.bottomGradientAlpha),
+                                1.0f to JellyTokens.Canvas
                             )
                         )
                     )
@@ -795,9 +864,9 @@ private fun FeatureHeroCard(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
                                 0.0f to Color.Transparent,
-                                0.45f to Color.Black.copy(alpha = heroSizing.bottomEdgeAlpha * 0.22f),
-                                0.78f to Color.Black.copy(alpha = heroSizing.bottomEdgeAlpha * 0.62f),
-                                1.0f to Color.Black
+                                0.45f to JellyTokens.Canvas.copy(alpha = heroSizing.bottomEdgeAlpha * 0.22f),
+                                0.78f to JellyTokens.Canvas.copy(alpha = heroSizing.bottomEdgeAlpha * 0.62f),
+                                1.0f to JellyTokens.Canvas
                             )
                         )
                     )
@@ -810,7 +879,7 @@ private fun FeatureHeroCard(
                         val brush = Brush.radialGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                Color.Black.copy(alpha = heroSizing.vignetteAlpha)
+                                JellyTokens.Canvas.copy(alpha = heroSizing.vignetteAlpha)
                             ),
                             center = Offset(size.width / 2f, size.height / 2f),
                             radius = radius
@@ -859,22 +928,256 @@ private fun FeatureHeroCard(
                             )
                     )
                 } else {
-                    Box(
+                    // No logo artwork: the title itself carries the hero.
+                    Text(
+                        text = itemName,
+                        color = JellyTokens.TextPrimary,
+                        fontSize = if (isCompactHero) 22.sp else 30.sp,
+                        lineHeight = if (isCompactHero) 26.sp else 34.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .fillMaxWidth(0.72f)
-                            .height(heroSizing.logoFallbackHeight)
-                            .background(Color.Black, RoundedCornerShape(4.dp))
+                            .fillMaxWidth(0.85f)
+                            .heightIn(min = heroSizing.logoFallbackHeight)
+                            .graphicsLayer(alpha = logoAlpha)
                     )
                 }
 
-                FeatureHeroMetadataRow(
+                HeroMetaAndGenres(
                     item = item,
-                    isCompactHero = isCompactHero,
                     metaAlpha = metaAlpha,
                     metaOffset = metaOffset
                 )
+
+                HeroActionPills(
+                    isCompactHero = isCompactHero,
+                    onClick = onClick
+                )
             }
         }
+    }
+}
+
+/**
+ * Rating / year / certificate line plus glass genre chips. Genres live
+ * only in the chips (the old metadata row repeated them as plain text).
+ */
+@Composable
+private fun HeroMetaAndGenres(
+    item: BaseItemDto,
+    metaAlpha: Float,
+    metaOffset: Float
+) {
+    val ratingText = item.communityRating?.let { (round(it * 10f) / 10f).toString() }
+    val resolvedYear = item.productionYear ?: item.premiereDate
+        ?.take(4)
+        ?.toIntOrNull()
+    val genres = item.genres.orEmpty().filter { it.isNotBlank() }.take(3)
+    val certificateText = item.officialRating?.takeIf { it.isNotBlank() }
+    val hasMetaRow = !ratingText.isNullOrBlank() ||
+        resolvedYear != null ||
+        !certificateText.isNullOrBlank()
+    if (!hasMetaRow && genres.isEmpty()) return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer(
+                alpha = metaAlpha,
+                translationY = metaOffset
+            ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (hasMetaRow) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (!ratingText.isNullOrBlank()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = ratingText,
+                            color = JellyTokens.TextPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+                if (resolvedYear != null) {
+                    Text(
+                        text = resolvedYear.toString(),
+                        color = JellyTokens.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                if (!certificateText.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(JellyShapes.Pill)
+                            .border(0.75.dp, Color.White.copy(alpha = 0.55f), JellyShapes.Pill)
+                            .padding(horizontal = 7.dp, vertical = 1.dp)
+                    ) {
+                        Text(
+                            text = certificateText,
+                            color = JellyTokens.TextSecondary,
+                            fontSize = 9.sp,
+                            lineHeight = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+        }
+
+        if (genres.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                genres.forEach { genre ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clip(JellyShapes.Pill)
+                            .glassSurface(shape = JellyShapes.Pill, fill = JellyTokens.GlassFillSoft)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = genre,
+                            color = Color.White.copy(alpha = 0.88f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * White Play pill + glass More Info pill. The hero only exposes the
+ * detail callback (no favorite/watchlist or direct-play callback in
+ * scope), so both pills open the detail screen, where Play and
+ * My List actually live; neither pill pretends to do more.
+ */
+@Composable
+private fun HeroActionPills(
+    isCompactHero: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        HeroPillButton(
+            label = "Play",
+            isPrimary = true,
+            isCompactHero = isCompactHero,
+            onClick = onClick
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        HeroPillButton(
+            label = "More Info",
+            isPrimary = false,
+            isCompactHero = isCompactHero,
+            onClick = onClick
+        ) { tint ->
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroPillButton(
+    label: String,
+    isPrimary: Boolean,
+    isCompactHero: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "hero_pill_press"
+    )
+    val contentColor = if (isPrimary) JellyTokens.PrimaryButtonText else JellyTokens.SecondaryButtonText
+    val surfaceModifier = if (isPrimary) {
+        Modifier.background(JellyTokens.PrimaryButtonFill, JellyShapes.Pill)
+    } else {
+        Modifier.glassSurface(shape = JellyShapes.Pill, fill = JellyTokens.GlassFillStrong)
+    }
+
+    Row(
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(JellyShapes.Pill)
+            .then(surfaceModifier)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(
+                horizontal = 20.dp,
+                vertical = if (isCompactHero) 8.dp else 11.dp
+            ),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon(contentColor)
+        Text(
+            text = label,
+            color = contentColor,
+            fontSize = 14.sp,
+            fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -886,14 +1189,15 @@ private fun FeatureHeroSkeleton(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = JellyTokens.ScreenMarginPhone)
             .height(heroHeight),
-        shape = RoundedCornerShape(0.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        shape = JellyShapes.Hero,
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.ElevatedSurface)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(JellyTokens.ElevatedSurface)
         )
     }
 }
@@ -907,9 +1211,10 @@ private fun FeatureHeroError(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = JellyTokens.ScreenMarginPhone)
             .height(heroHeight),
-        shape = RoundedCornerShape(0.dp),
-        colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
+        shape = JellyShapes.Hero,
+        colors = CardDefaults.cardColors(containerColor = JellyTokens.ElevatedSurface)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -918,7 +1223,7 @@ private fun FeatureHeroError(
             Text(
                 text = error,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.76f),
+                color = JellyTokens.TextSecondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp)
             )
