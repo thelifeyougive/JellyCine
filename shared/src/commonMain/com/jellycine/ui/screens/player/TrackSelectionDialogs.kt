@@ -26,12 +26,13 @@ import com.jellycine.data.model.*
 import com.jellycine.player.core.*
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 import org.jetbrains.compose.resources.stringResource
 
-internal val PanelColor = Color.Black.copy(alpha = 0.65f)
-private val PanelEdgeColor = Color.White.copy(alpha = 0.18f)
-private val PanelShape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
-private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+// Elevated dark base under the frosted-glass fill (white 10%) + 1dp white-16% stroke.
+internal val PanelColor = JellyTokens.ElevatedSurface.copy(alpha = 0.94f)
 private val PanelWidth = 300.dp
 internal val PanelContentPadding = 10.dp
 private val SheetMaxWidth = 560.dp
@@ -102,7 +103,7 @@ fun AudioTranscodingModeDialog(
 internal fun PlayerPanel(
     isVisible: Boolean,
     onDismiss: () -> Unit,
-    scrimAlpha: Float = 0.32f,
+    scrimAlpha: Float = 0.55f,
     content: @Composable () -> Unit
 ) {
     AnimatedVisibility(
@@ -115,13 +116,7 @@ internal fun PlayerPanel(
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isLandscape = maxWidth > maxHeight
-            val sheetMaxHeight = maxHeight * 0.6f
-            val edgeColors = listOf(PanelEdgeColor, Color.Transparent)
-            val edgeBrush = when {
-                !isLandscape -> Brush.verticalGradient(edgeColors)
-                LocalLayoutDirection.current == LayoutDirection.Rtl -> Brush.horizontalGradient(edgeColors.reversed())
-                else -> Brush.horizontalGradient(edgeColors)
-            }
+            val sheetMaxHeight = maxHeight * 0.72f
 
             Box(
                 modifier = Modifier
@@ -135,19 +130,24 @@ internal fun PlayerPanel(
                     Modifier
                         .align(Alignment.CenterEnd)
                         .slideFromEnd(this@AnimatedVisibility)
+                        .padding(end = 16.dp, top = 16.dp, bottom = 16.dp)
                         .fillMaxHeight()
+                        .background(PanelColor, JellyShapes.Dialog)
+                        .glassSurface(shape = JellyShapes.Dialog, fill = JellyTokens.GlassFillSoft)
                 } else {
                     Modifier
                         .align(Alignment.BottomCenter)
                         .slideFromBottom(this@AnimatedVisibility)
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
                         .widthIn(max = SheetMaxWidth)
                         .fillMaxWidth()
                         .heightIn(max = sheetMaxHeight)
+                        .background(PanelColor, JellyShapes.Dialog)
+                        .glassSurface(shape = JellyShapes.Dialog, fill = JellyTokens.GlassFillSoft)
                 },
-                shape = if (isLandscape) PanelShape else SheetShape,
-                color = PanelColor,
-                contentColor = Color.White,
-                border = BorderStroke(1.dp, edgeBrush)
+                shape = JellyShapes.Dialog,
+                color = Color.Transparent,
+                contentColor = JellyTokens.TextPrimary
             ) {
                 Box(
                     modifier = if (isLandscape) {
@@ -211,7 +211,7 @@ private fun TrackPanelContent(
         if (summary.isNotBlank()) {
             Text(
                 text = summary,
-                color = Color.White.copy(alpha = 0.6f),
+                color = JellyTokens.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 10.dp)
@@ -221,7 +221,7 @@ private fun TrackPanelContent(
         if (options.isEmpty()) {
             Text(
                 text = stringResource(Res.string.player_dialog_no_tracks_available),
-                color = Color.White.copy(alpha = 0.6f),
+                color = JellyTokens.TextSecondary,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 22.dp)
             )
@@ -240,7 +240,7 @@ private fun TrackPanelContent(
                         top = 2.dp,
                         bottom = 10.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     itemsIndexed(items = options, key = { _, option -> option.id }) { index, option ->
                         TrackRow(
@@ -269,18 +269,21 @@ internal fun PanelHeader(title: String, onDismiss: () -> Unit) {
         Text(
             text = title,
             modifier = Modifier.weight(1f),
-            color = Color.White,
+            color = JellyTokens.TextPrimary,
             fontSize = 18.sp,
             lineHeight = 22.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        IconButton(onClick = onDismiss) {
+        IconButton(
+            onClick = onDismiss,
+            modifier = Modifier.glassSurface(shape = CircleShape, fill = JellyTokens.GlassFillSoft)
+        ) {
             Icon(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = "Close",
-                tint = Color.White.copy(alpha = 0.72f),
+                tint = JellyTokens.TextSecondary,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -299,7 +302,7 @@ internal fun MoreBelowHint(modifier: Modifier) {
         Icon(
             imageVector = Icons.Rounded.KeyboardArrowDown,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
+            tint = JellyTokens.TextSecondary,
             modifier = Modifier.size(24.dp)
         )
     }
@@ -315,18 +318,26 @@ internal fun TrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (isSelected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .clip(JellyShapes.Pill)
+            .background(
+                if (isSelected) JellyTokens.PrimaryButtonFill else JellyTokens.GlassFillSoft,
+                JellyShapes.Pill
+            )
+            .border(
+                width = JellyTokens.GlassStrokeWidth,
+                color = if (isSelected) Color.Transparent else JellyTokens.GlassStroke,
+                shape = JellyShapes.Pill
+            )
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelected)
             .heightIn(min = 52.dp)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = option.title,
-                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.88f),
+                color = if (isSelected) JellyTokens.PrimaryButtonText else JellyTokens.TextPrimary,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
@@ -336,7 +347,11 @@ internal fun TrackRow(
             if (option.details.isNotEmpty()) {
                 Text(
                     text = option.details,
-                    color = Color.White.copy(alpha = if (isSelected) 0.72f else 0.46f),
+                    color = if (isSelected) {
+                        JellyTokens.PrimaryButtonText.copy(alpha = 0.72f)
+                    } else {
+                        JellyTokens.TextSecondary
+                    },
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     maxLines = 2,
@@ -351,7 +366,7 @@ internal fun TrackRow(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = Color.White,
+                tint = JellyTokens.PrimaryButtonText,
                 modifier = Modifier.size(20.dp)
             )
         }

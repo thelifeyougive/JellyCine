@@ -37,7 +37,7 @@ data class PlayerUiState(
 )
 
 private const val PLAYER_POSITION_UPDATE_MS = 250L
-private const val CONTROLS_HIDE_AFTER_MS = 3000L
+private const val CONTROLS_HIDE_AFTER_MS = 3500L
 
 /**
  * The whole player screen: video surface slot, gestures, controls overlay and dialogs.
@@ -293,6 +293,30 @@ fun PlayerContent(
         onBackPressed?.invoke()
     }
 
+    // Same volume/brightness application the gestures use, also driven by
+    // the overlay sliders. No new playback logic.
+    val applyVolumeLevel: (Float) -> Unit = { level ->
+        if (!playerState.isLocked) {
+            playerVolume = level.coerceIn(0f, 1f)
+            if (!useDeviceVolumeInPlayer) {
+                preferences.setPlayerVolume(playerVolume)
+            }
+            platform.setDeviceVolume(playerVolume)
+            uiState = uiState.copy(volumeLevel = playerVolume)
+        }
+    }
+    val applyBrightnessLevel: (Float) -> Unit = { level ->
+        if (!playerState.isLocked) {
+            val newPlayerBrightness = level.coerceIn(0.01f, 1f)
+            playerBrightness = newPlayerBrightness
+            if (!useDeviceBrightnessInPlayer) {
+                preferences.setPlayerBrightness(newPlayerBrightness)
+            }
+            platform.setBrightness(newPlayerBrightness)
+            uiState = uiState.copy(brightnessLevel = newPlayerBrightness)
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -321,26 +345,9 @@ fun PlayerContent(
                 }
             },
             onTogglePlayPause = controller::togglePlayPause,
-            onVolumeChange = { level ->
-                if (!playerState.isLocked) {
-                    playerVolume = level.coerceIn(0f, 1f)
-                    if (!useDeviceVolumeInPlayer) {
-                        preferences.setPlayerVolume(playerVolume)
-                    }
-                    platform.setDeviceVolume(playerVolume)
-                    uiState = uiState.copy(volumeLevel = playerVolume)
-                }
-            },
+            onVolumeChange = applyVolumeLevel,
             onBrightnessChange = { delta ->
-                if (!playerState.isLocked) {
-                    val newPlayerBrightness = (playerBrightness + delta).coerceIn(0.01f, 1f)
-                    playerBrightness = newPlayerBrightness
-                    if (!useDeviceBrightnessInPlayer) {
-                        preferences.setPlayerBrightness(newPlayerBrightness)
-                    }
-                    platform.setBrightness(newPlayerBrightness)
-                    uiState = uiState.copy(brightnessLevel = newPlayerBrightness)
-                }
+                applyBrightnessLevel(playerBrightness + delta)
             },
             onZoomChange = controller::handlePinchZoom,
             modifier = Modifier.fillMaxSize()
@@ -384,7 +391,17 @@ fun PlayerContent(
                 showAudioTranscodingDialog = true
             },
             onShowAudioTrackDialog = { showAudioTrackDialog = true },
-            onShowSubtitleTrackDialog = { showSubtitleTrackDialog = true }
+            onShowSubtitleTrackDialog = { showSubtitleTrackDialog = true },
+            playerVolume = playerVolume,
+            playerBrightness = playerBrightness,
+            onVolumeLevelChange = { level ->
+                resetAutoHideTimer()
+                applyVolumeLevel(level)
+            },
+            onBrightnessLevelChange = { level ->
+                resetAutoHideTimer()
+                applyBrightnessLevel(level)
+            }
         )
 
         playerState.error?.let { message ->
@@ -474,7 +491,11 @@ internal fun BoxScope.PlayerOverlayHost(
     onShowStreamingQualityDialog: () -> Unit,
     onShowAudioTranscodingDialog: () -> Unit,
     onShowAudioTrackDialog: () -> Unit,
-    onShowSubtitleTrackDialog: () -> Unit
+    onShowSubtitleTrackDialog: () -> Unit,
+    playerVolume: Float,
+    playerBrightness: Float,
+    onVolumeLevelChange: (Float) -> Unit,
+    onBrightnessLevelChange: (Float) -> Unit
 ) {
     var nextEpisodeButtonProgress by remember(
         activeCreditsSegment?.startMs,
@@ -592,7 +613,11 @@ internal fun BoxScope.PlayerOverlayHost(
             },
             seekBackwardSeconds = seekBackwardSeconds,
             seekForwardSeconds = seekForwardSeconds,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            volumeLevel = playerVolume,
+            onVolumeChange = onVolumeLevelChange,
+            brightnessLevel = playerBrightness,
+            onBrightnessChange = onBrightnessLevelChange
         )
     }
 

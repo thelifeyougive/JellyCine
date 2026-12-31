@@ -23,6 +23,9 @@ import com.jellycine.player.core.SubtitleTrackInfo
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.resources.*
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.*
 
@@ -55,7 +58,7 @@ fun SubtitleTrackSelectionDialog(
     PlayerPanel(
         isVisible = isVisible,
         onDismiss = onDismiss,
-        scrimAlpha = if (tab == SubtitleTab.ADJUST) 0f else 0.32f
+        scrimAlpha = if (tab == SubtitleTab.ADJUST) 0f else 0.55f
     ) {
         val searchRepository = tools?.searchRepository
         val search = searchRepository?.let { rememberSubtitleSearch(it, itemId, tools.onDownloaded) }
@@ -77,7 +80,7 @@ fun SubtitleTrackSelectionDialog(
                 Row(
                     modifier = Modifier
                         .padding(horizontal = PanelContentPadding, vertical = 4.dp)
-                        .background(Color.White.copy(alpha = 0.07f), CircleShape)
+                        .glassSurface(shape = JellyShapes.Pill, fill = JellyTokens.GlassFillSoft)
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -153,7 +156,7 @@ private fun ColumnScope.PanelList(initialIndex: Int = 0, content: LazyListScope.
                 top = 2.dp,
                 bottom = 10.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             content = content
         )
         if (listState.canScrollForward) {
@@ -177,7 +180,7 @@ private fun ColumnScope.SearchList(
                 onSelected = onChooseLanguage,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = language.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(text = language.name, color = JellyTokens.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         RowIcon(Icons.Rounded.ChevronRight)
                     }
                 }
@@ -190,7 +193,7 @@ private fun ColumnScope.SearchList(
         if (state == SubtitleSearchUiState.Loading) {
             item {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
+                    CircularProgressIndicator(color = JellyTokens.TextPrimary, strokeWidth = 3.dp, modifier = Modifier.size(28.dp))
                 }
             }
             return@PanelList
@@ -226,8 +229,8 @@ private fun ColumnScope.SearchList(
                 onSelected = { search.download(info) },
                 trailing = {
                     when (info.id) {
-                        search.downloadingId -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-                        search.downloadedId -> RowIcon(Icons.Rounded.CheckCircle, AppColors.Green)
+                        search.downloadingId -> CircularProgressIndicator(color = JellyTokens.TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        search.downloadedId -> RowIcon(Icons.Rounded.CheckCircle, JellyTokens.TextPrimary)
                         else -> RowIcon(Icons.Rounded.CloudDownload)
                     }
                 }
@@ -260,7 +263,7 @@ private fun ColumnScope.StyleList(preferences: PlayerPreferences, onStyleChanged
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StepButton(Icons.Rounded.ChevronLeft, position > 0) { set((position - 1).coerceAtLeast(0)) }
-                        Text(text = values[index], color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text(text = values[index], color = JellyTokens.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         StepButton(Icons.Rounded.ChevronRight, position < setting.options.lastIndex) {
                             set((position + 1).coerceAtMost(setting.options.lastIndex))
                         }
@@ -287,14 +290,14 @@ private fun TabPill(label: String, isSelected: Boolean, onSelected: () -> Unit, 
     Box(
         modifier = modifier
             .height(32.dp)
-            .clip(CircleShape)
-            .background(if (isSelected) Color.White else Color.Transparent)
+            .clip(JellyShapes.Pill)
+            .background(if (isSelected) JellyTokens.PrimaryButtonFill else Color.Transparent, JellyShapes.Pill)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onSelected),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = if (isSelected) Color.Black else Color.White.copy(alpha = 0.72f),
+            color = if (isSelected) JellyTokens.PrimaryButtonText else JellyTokens.TextSecondary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
@@ -305,17 +308,17 @@ private fun TabPill(label: String, isSelected: Boolean, onSelected: () -> Unit, 
 @Composable
 private fun StepButton(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(32.dp)) {
-        RowIcon(icon, Color.White.copy(alpha = if (enabled) 1f else 0.3f))
+        RowIcon(icon, if (enabled) JellyTokens.TextSecondary else JellyTokens.TextMuted)
     }
 }
 
 @Composable
-private fun RowIcon(icon: ImageVector, color: Color = Color.White) {
+private fun RowIcon(icon: ImageVector, color: Color = JellyTokens.TextSecondary) {
     Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
 }
 
 @Composable
-private fun PanelMessage(text: String, color: Color = Color.White.copy(alpha = 0.6f)) {
+private fun PanelMessage(text: String, color: Color = JellyTokens.TextSecondary) {
     Text(
         text = text,
         color = color,

@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.player.core.PlayerConstants.GESTURE_INDICATOR_PADDING_DP
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.glassSurface
 
 enum class SeekSide {
     LEFT, CENTER, RIGHT
@@ -136,9 +138,10 @@ private fun SeekIndicator(
     position: String,
     modifier: Modifier = Modifier
 ) {
-    // No background - transparent like volume/brightness indicators
     Row(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .glassSurface(shape = JellyShapes.Pill)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -172,7 +175,9 @@ private fun GestureIndicatorCard(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .glassSurface(shape = RoundedCornerShape(24.dp))
+            .padding(horizontal = 14.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -253,10 +258,7 @@ fun RippleAnimation(
             modifier = Modifier
                 .size(120.dp)
                 .alpha(alpha)
-                .background(
-                    Color.White.copy(alpha = 0.2f),
-                    RoundedCornerShape(60.dp)
-                ),
+                .glassSurface(shape = RoundedCornerShape(60.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

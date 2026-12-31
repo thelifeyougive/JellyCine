@@ -1,5 +1,8 @@
 package com.jellycine.ui.screens.player
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -28,7 +31,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.jellycine.util.formatDecimal
-import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
 
 data class MediaMetadataInfo(
     val hdrFormat: HdrFormatInfo? = null,
@@ -104,8 +108,12 @@ fun MediaInfoDialog(
             modifier = modifier
                 .width(panelWidth)
                 .heightIn(max = if (compact) 170.dp else 190.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = AppColors.SurfaceNavy.copy(alpha = 0.60f)),
+            shape = JellyShapes.Dialog,
+            colors = CardDefaults.cardColors(
+                containerColor = JellyTokens.ElevatedSurface.copy(alpha = 0.94f),
+                contentColor = JellyTokens.TextPrimary
+            ),
+            border = BorderStroke(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -113,7 +121,7 @@ fun MediaInfoDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
                 ) {
                     SectionTitle("Stream")
                     PrimaryLine(buildStreamLine(mediaInfo))
@@ -144,15 +152,17 @@ fun MediaInfoDialog(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 12.dp)
-                        .size(20.dp)
+                        .padding(top = 10.dp, end = 12.dp)
+                        .size(24.dp)
+                        .background(JellyTokens.GlassFillSoft, CircleShape)
+                        .border(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke, CircleShape)
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "\u2715",
-                        color = AppColors.TextBright,
-                        fontSize = 14.sp,
+                        color = JellyTokens.TextSecondary,
+                        fontSize = 12.sp,
                         lineHeight = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -166,7 +176,7 @@ fun MediaInfoDialog(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        color = AppColors.TextBright,
+        color = JellyTokens.TextSecondary,
         fontSize = 10.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.SemiBold
@@ -178,7 +188,7 @@ private fun PrimaryLine(text: String) {
     if (text.isBlank()) return
     Text(
         text = text,
-        color = AppColors.TextBright,
+        color = JellyTokens.TextPrimary,
         fontSize = 10.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.SemiBold
@@ -189,7 +199,7 @@ private fun PrimaryLine(text: String) {
 private fun SecondaryLine(text: String) {
     Text(
         text = text,
-        color = AppColors.TextBright,
+        color = JellyTokens.TextSecondary,
         fontSize = 10.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.Normal
@@ -201,14 +211,14 @@ private fun MixedLine(label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = label,
-            color = AppColors.TextBright,
+            color = JellyTokens.TextSecondary,
             fontSize = 10.sp,
             lineHeight = 12.sp,
             fontWeight = FontWeight.SemiBold
         )
         Text(
             text = value,
-            color = AppColors.TextBright,
+            color = JellyTokens.TextPrimary,
             fontSize = 10.sp,
             lineHeight = 12.sp,
             fontWeight = FontWeight.Normal
