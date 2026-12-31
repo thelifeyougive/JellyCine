@@ -16,8 +16,10 @@ import com.jellycine.playback.*
 import com.jellycine.resources.*
 import com.jellycine.preferences.Preferences
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import org.jetbrains.compose.resources.*
 import kotlinx.coroutines.flow.flowOf
+import com.jellycine.ui.theme.JellyTokens
 
 private const val MinSmartRowsBeforeNote = 3
 
@@ -93,7 +95,10 @@ fun HomeScreen(
     val isHomeCategory = state.selectedCategory == HomeCategory.HOME
     val homeEmpty = isHomeCategory && !state.isLoading && state.libraries.isEmpty() &&
         state.sections.isEmpty() && state.continueWatching.isEmpty()
-    val parallaxOffsetPx by remember {
+    // Not delegated: reading this in composition recomposed the
+    // whole header/hero on every vertical scroll pixel. The hero
+    // reads it in its graphicsLayer instead.
+    val parallaxOffsetState = remember(listState) {
         derivedStateOf {
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f
         }
@@ -111,15 +116,15 @@ fun HomeScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(JellyTokens.Canvas)
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp),
+            contentPadding = PaddingValues(bottom = dashboardBottomClearance()),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            item(key = "header") {
+            item(key = "header", contentType = "header") {
                 if (featureCarouselEnabled) {
                     FeatureTab(
                         mediaRepository = mediaRepository,
@@ -130,7 +135,7 @@ fun HomeScreen(
                         carouselHeight = featureCarouselHeight,
                         autoplayTrailersEnabled = autoplayTrailersEnabled,
                         trailerLanguage = trailerLanguage,
-                        verticalParallaxOffsetPx = parallaxOffsetPx,
+                        verticalParallaxOffsetPxProvider = { parallaxOffsetState.value },
                         onItemClick = onItemClick,
                         topBar = {
                             Row(
@@ -168,7 +173,7 @@ fun HomeScreen(
             }
 
             if (isHomeCategory && state.libraries.isNotEmpty()) {
-                item(key = "libraries") {
+                item(key = "libraries", contentType = "libraries") {
                     HomeLibrariesRow(
                         libraries = state.libraries,
                         mediaRepository = mediaRepository,
@@ -186,7 +191,7 @@ fun HomeScreen(
             }
 
             if (isHomeCategory && seerrStudios.isNotEmpty()) {
-                item(key = "seerr_studios") {
+                item(key = "seerr_studios", contentType = "seerr_studios") {
                     SeerrCatalogSection(
                         title = "Studios",
                         items = seerrStudios,
@@ -196,7 +201,7 @@ fun HomeScreen(
             }
 
             if (isHomeCategory && state.continueWatching.isNotEmpty()) {
-                item(key = "continue_watching") {
+                item(key = "continue_watching", contentType = "continue_watching") {
                     ContinueWatchingSection(
                         items = state.continueWatching,
                         isLoading = false,
@@ -209,7 +214,7 @@ fun HomeScreen(
             }
 
             if (isHomeCategory && seerrNetworks.isNotEmpty()) {
-                item(key = "seerr_networks") {
+                item(key = "seerr_networks", contentType = "seerr_networks") {
                     SeerrCatalogSection(
                         title = "Networks",
                         items = seerrNetworks,
@@ -219,7 +224,7 @@ fun HomeScreen(
             }
 
             if (isHomeCategory && state.nextUp.isNotEmpty()) {
-                item(key = "next_up") {
+                item(key = "next_up", contentType = "next_up") {
                     ContinueWatchingSection(
                         titleRes = Res.string.dashboard_next_up,
                         errorMessageRes = Res.string.dashboard_failed_next_up,
@@ -245,10 +250,13 @@ fun HomeScreen(
                 )
             }
 
-            items(
+            // Index in key: a library with a missing/duplicate id
+            // must not crash the list with a duplicate-key error.
+            itemsIndexed(
                 if (isHomeCategory && recentlyAddedLayout == Preferences.RECENTLY_ADDED_LIBRARIES) state.sections else emptyList(),
-                key = { it.library.id.orEmpty() }
-            ) { section ->
+                key = { index, section -> "${section.library.id.orEmpty()}_$index" },
+                contentType = { _, _ -> "library_section" }
+            ) { _, section ->
                 BurstLibrarySection(
                     section = section.toUiSection(),
                     mediaRepository = mediaRepository,

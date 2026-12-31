@@ -181,7 +181,8 @@ fun BurstLibrarySection(
         ) {
             itemsIndexed(
                 items = section.items,
-                key = { index, item -> "${item.id ?: section.libraryId}_$index" }
+                key = { index, item -> "${item.id ?: section.libraryId}_$index" },
+                contentType = { _, _ -> "library_card" }
             ) { index, item ->
                 val stableOnClick = remember(item.id, item.name) { { onItemClick(item) } }
                 val isVisible by remember(libraryRowState, index) {
@@ -197,7 +198,7 @@ fun BurstLibrarySection(
                         hasEntered = true
                     }
                 }
-                val entranceProgress by animateFloatAsState(
+                val entranceProgressState = animateFloatAsState(
                     targetValue = if (hasEntered) 1f else 0.88f,
                     animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
                     label = "burst_library_item_entrance"
@@ -206,6 +207,7 @@ fun BurstLibrarySection(
                 LibraryItemCard(
                     item = item,
                     modifier = Modifier.graphicsLayer {
+                        val entranceProgress = entranceProgressState.value
                         alpha = entranceProgress
                         translationX = (1f - entranceProgress) * 26f
                         val scale = 0.96f + (0.04f * entranceProgress)
@@ -351,7 +353,7 @@ fun LazyListScope.smartRowItems(
         }
         return
     }
-    items(rows, key = { it.key }) { row ->
+    items(rows, key = { it.key }, contentType = { "smart_row" }) { row ->
         BurstLibrarySection(
             section = HomeLibrarySectionUi(libraryId = row.viewAllId, libraryName = "", collectionType = "smart_row", items = row.items),
             mediaRepository = mediaRepository,

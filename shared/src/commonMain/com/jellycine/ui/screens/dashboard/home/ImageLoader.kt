@@ -157,7 +157,7 @@ fun ImageLoader(
         mutableStateOf(!initialUrl.isNullOrBlank())
     }
     val context = LocalPlatformContext.current
-    WarmImageUrl(imageUrl = imageUrl, allowRgb565 = allowRgb565)
+    WarmImageUrl(imageUrl = imageUrl, allowRgb565 = allowRgb565, width = width, height = height, precision = Precision.INEXACT)
 
     LaunchedEffect(actualItemId, currentImageType, hasImageEnhancers, selectedImageTag, retries) {
         if (actualItemId != null) {
@@ -243,23 +243,34 @@ fun ImageLoader(
         }
     }
 
+    // Remembered: rebuilding the request (and headers) on every
+    // recomposition gave Coil a new model identity for the same
+    // poster while rows scrolled. size() caps decode at the
+    // already-server-sized bitmap instead of the source size.
+    val imageRequest = remember(context, imageUrl, imageHeaders, width, height, allowRgb565, crossfadeMillis) {
+        imageUrl?.takeIf { it.isNotEmpty() }?.let { url ->
+            ImageRequest.Builder(context)
+                .data(url)
+                .httpHeaders(
+                    NetworkHeaders.Builder().apply {
+                        imageHeaders.forEach { (name, value) -> set(name, value) }
+                    }.build()
+                )
+                .size(width, height)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .networkCachePolicy(CachePolicy.ENABLED)
+                .precision(Precision.INEXACT)
+                .platformBitmapConfig(allowRgb565)
+                .crossfade(crossfadeMillis)
+                .build()
+        }
+    }
+
     Box(modifier = modifier) {
-        if (!imageUrl.isNullOrEmpty() && !hasError) {
+        if (imageRequest != null && !hasError) {
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(imageUrl)
-                    .httpHeaders(
-                        NetworkHeaders.Builder().apply {
-                            imageHeaders.forEach { (name, value) -> set(name, value) }
-                        }.build()
-                    )
-                    .memoryCachePolicy(CachePolicy.ENABLED)
-                    .diskCachePolicy(CachePolicy.ENABLED)
-                    .networkCachePolicy(CachePolicy.ENABLED)
-                    .precision(Precision.INEXACT)
-                    .platformBitmapConfig(allowRgb565)
-                    .crossfade(crossfadeMillis)
-                    .build(),
+                model = imageRequest,
                 contentDescription = contentDescription,
                 modifier = Modifier
                     .fillMaxSize()

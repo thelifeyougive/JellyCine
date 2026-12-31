@@ -111,6 +111,10 @@ fun FeatureTab(
     autoplayTrailersEnabled: Boolean = false,
     trailerLanguage: String = "",
     verticalParallaxOffsetPx: Float = 0f,
+    // Preferred: read inside the hero card's graphicsLayer (draw
+    // phase), so vertical scrolling does not recompose the hero.
+    // The Float above stays for callers that have not migrated.
+    verticalParallaxOffsetPxProvider: (() -> Float)? = null,
     onItemClick: (BaseItemDto) -> Unit = {},
     // Direct playback for the hero Play pill. Null (other callers)
     // hides the Play pill entirely; the card and More Info still
@@ -122,6 +126,14 @@ fun FeatureTab(
     topBar: @Composable () -> Unit = {}
 ) {
     val context = LocalPlatformContext.current
+    // Stable identity: callers pass a fresh capturing lambda on each
+    // recomposition, so keying remember on it would hand hero cards a
+    // new provider (and recompose them) every parent recomposition.
+    val parallaxProviderState = rememberUpdatedState(verticalParallaxOffsetPxProvider)
+    val parallaxFloatState = rememberUpdatedState(verticalParallaxOffsetPx)
+    val parallaxProvider = remember {
+        { parallaxProviderState.value?.invoke() ?: parallaxFloatState.value }
+    }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
@@ -498,7 +510,8 @@ fun FeatureTab(
                     ) {
                         items(
                             count = Int.MAX_VALUE,
-                            key = { index -> index }
+                            key = { index -> index },
+                            contentType = { "feature_hero_card" }
                         ) { index ->
                             val item = resolvedFeaturedItems.value[index % resolvedFeaturedItems.value.size]
                             val cachedImages = item.id?.let { imageCacheByItemId[it] }
@@ -506,7 +519,7 @@ fun FeatureTab(
                                 item = item,
                                 itemIndex = index,
                                 listState = featuredRowState,
-                                verticalParallaxOffsetPx = verticalParallaxOffsetPx,
+                                verticalParallaxOffsetPxProvider = parallaxProvider,
                                 images = cachedImages,
                                 headers = headers,
                                 onClick = { onItemClick(item) },
@@ -742,7 +755,7 @@ private fun FeatureHeroCard(
     item: BaseItemDto,
     itemIndex: Int,
     listState: LazyListState,
-    verticalParallaxOffsetPx: Float,
+    verticalParallaxOffsetPxProvider: () -> Float,
     images: FeatureCardImages?,
     headers: NetworkHeaders,
     onClick: () -> Unit,
@@ -757,29 +770,16 @@ private fun FeatureHeroCard(
 ) {
     val context = LocalPlatformContext.current
     val itemName = item.name ?: stringResource(Res.string.search_result_unknown_title)
-    var contentVisible by remember { mutableStateOf(true) }
-    val logoAlpha by animateFloatAsState(
-        targetValue = if (contentVisible) 1f else 0f,
-        label = "hero_logo_alpha"
-    )
-    val metaAlpha by animateFloatAsState(
-        targetValue = if (contentVisible) 1f else 0f,
-        label = "hero_meta_alpha"
-    )
-    val metaOffset by animateFloatAsState(
-        targetValue = if (contentVisible) 0f else 10f,
-        label = "hero_meta_offset"
-    )
 
     val lowBackdropUrl = images?.lowBackdropUrl ?: images?.backdropUrl
     val backdropUrl = images?.backdropUrl
     val logoUrl = images?.logoUrl
     var lowResImage by remember(item.id, lowBackdropUrl) { mutableStateOf(false) }
-    val backdropParallaxShift = remember(verticalParallaxOffsetPx, heroSizing.backdropParallaxMultiplier) {
-        verticalParallaxOffsetPx * heroSizing.backdropParallaxMultiplier
-    }
     val isCompactHero = heroSizing.isCompact
-    val pageOffset by remember(listState, itemIndex) {
+    // Read only inside graphicsLayer blocks below (draw phase):
+    // reading page offset in composition recomposed every visible
+    // hero card on every horizontal scroll frame.
+    val pageOffsetState = remember(listState, itemIndex) {
         derivedStateOf {
             val visibleItemInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == itemIndex }
             if (visibleItemInfo == null || visibleItemInfo.size == 0) {
@@ -789,10 +789,6 @@ private fun FeatureHeroCard(
             }
         }
     }
-    val scrollInfluence = if (isCompactHero) 0f else abs(pageOffset).coerceIn(0f, 1f)
-    val contentAlpha = 1f - (0.35f * scrollInfluence)
-    val contentScale = 1f - (0.05f * scrollInfluence)
-    val contentShift = 12f * scrollInfluence
 
     Card(
         onClick = onClick,
@@ -830,11 +826,12 @@ private fun FeatureHeroCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer(
-                            translationY = backdropParallaxShift,
-                            scaleX = heroSizing.backdropScale,
+                        .graphicsLayer {
+                            translationY = verticalParallaxOffsetPxProvider() *
+                                heroSizing.backdropParallaxMultiplier
+                            scaleX = heroSizing.backdropScale
                             scaleY = heroSizing.backdropScale
-                        )
+                        }
                 )
             } else {
                 Box(
@@ -861,12 +858,13 @@ private fun FeatureHeroCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer(
-                            translationY = backdropParallaxShift,
-                            alpha = highAlpha,
-                            scaleX = heroSizing.backdropScale,
+                        .graphicsLayer {
+                            translationY = verticalParallaxOffsetPxProvider() *
+                                heroSizing.backdropParallaxMultiplier
+                            alpha = highAlpha
+                            scaleX = heroSizing.backdropScale
                             scaleY = heroSizing.backdropScale
-                        )
+                        }
                 )
             }
 
@@ -946,12 +944,15 @@ private fun FeatureHeroCard(
                         horizontal = heroSizing.contentHorizontalPadding,
                         vertical = heroSizing.contentVerticalPadding
                     )
-                    .graphicsLayer(
-                        alpha = contentAlpha,
-                        scaleX = contentScale,
-                        scaleY = contentScale,
-                        translationY = contentShift
-                    ),
+                    .graphicsLayer {
+                        val influence = if (isCompactHero) 0f
+                            else abs(pageOffsetState.value).coerceIn(0f, 1f)
+                        alpha = 1f - (0.35f * influence)
+                        val scale = 1f - (0.05f * influence)
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = 12f * influence
+                    },
                 verticalArrangement = Arrangement.spacedBy(heroSizing.contentSpacing),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -966,9 +967,7 @@ private fun FeatureHeroCard(
                         modifier = Modifier
                             .height(heroSizing.logoHeight)
                             .fillMaxWidth(heroSizing.logoWidthFraction)
-                            .graphicsLayer(
-                                alpha = logoAlpha
-                            )
+
                     )
                 } else {
                     // No logo artwork: the title itself carries the hero.
@@ -984,15 +983,10 @@ private fun FeatureHeroCard(
                         modifier = Modifier
                             .fillMaxWidth(0.85f)
                             .heightIn(min = heroSizing.logoFallbackHeight)
-                            .graphicsLayer(alpha = logoAlpha)
                     )
                 }
 
-                HeroMetaAndGenres(
-                    item = item,
-                    metaAlpha = metaAlpha,
-                    metaOffset = metaOffset
-                )
+                HeroMetaAndGenres(item = item)
 
                 HeroActionPills(
                     isCompactHero = isCompactHero,
@@ -1009,11 +1003,7 @@ private fun FeatureHeroCard(
  * only in the chips (the old metadata row repeated them as plain text).
  */
 @Composable
-private fun HeroMetaAndGenres(
-    item: BaseItemDto,
-    metaAlpha: Float,
-    metaOffset: Float
-) {
+private fun HeroMetaAndGenres(item: BaseItemDto) {
     val ratingText = item.communityRating?.let { (round(it * 10f) / 10f).toString() }
     val resolvedYear = item.productionYear ?: item.premiereDate
         ?.take(4)
@@ -1026,12 +1016,7 @@ private fun HeroMetaAndGenres(
     if (!hasMetaRow && genres.isEmpty()) return
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer(
-                alpha = metaAlpha,
-                translationY = metaOffset
-            ),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

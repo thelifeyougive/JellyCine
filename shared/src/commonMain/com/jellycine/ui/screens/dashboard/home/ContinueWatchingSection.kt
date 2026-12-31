@@ -56,7 +56,7 @@ fun ContinueWatchingSection(
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
         )
 
         when {
@@ -116,7 +116,8 @@ fun ContinueWatchingSection(
                 ) {
                     items(
                         count = renderedCount.coerceAtMost(items.size),
-                        key = { index -> "${items.getOrNull(index)?.id ?: "item"}_$index" }
+                        key = { index -> "${items.getOrNull(index)?.id ?: "item"}_$index" },
+                        contentType = { "continue_watching_card" }
                     ) { index ->
                         val item = items.getOrNull(index)
                         if (item != null) {

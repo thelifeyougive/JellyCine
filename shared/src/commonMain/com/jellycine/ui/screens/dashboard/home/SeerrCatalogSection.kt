@@ -18,6 +18,7 @@ import com.jellycine.data.model.SeerrCatalogItem
 import com.jellycine.data.repository.*
 import com.jellycine.resources.Res
 import com.jellycine.ui.components.common.LocalCardFocusStyle
+import com.jellycine.ui.theme.JellyTokens
 import com.jellycine.util.image.JellyfinPosterImage
 import kotlinx.coroutines.flow.*
 
@@ -37,31 +38,31 @@ fun SeerrCatalogSection(
     onItemClick: ((SeerrCatalogItem) -> Unit)? = null
 ) {
     val focusStyle = LocalCardFocusStyle.current
-    Column(modifier = modifier.fillMaxWidth().background(Color.Black)) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = title,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
         )
         LazyRow(
             modifier = focusStyle.row(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 18.dp)
         ) {
-            itemsIndexed(items, key = { index, item -> "${item.id}_$index" }) { _, item ->
-                val shape = RoundedCornerShape(12.dp)
+            itemsIndexed(items, key = { index, item -> "${item.id}_$index" }, contentType = { _, _ -> "seerr_catalog_tile" }) { _, item ->
+                val shape = RoundedCornerShape(20.dp)
                 val focus = focusStyle.card(shape)
                 Surface(
                     modifier = itemModifier(item)
                         .then(focus.container)
-                        .size(width = 124.dp, height = 62.dp)
+                        .size(width = 128.dp, height = 68.dp)
                         .then(focus.art)
                         .then(if (onItemClick != null) Modifier.clickable { onItemClick(item) } else Modifier)
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
+                        .border(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke, shape),
                     shape = shape,
-                    color = Color.White.copy(alpha = 0.10f)
+                    color = JellyTokens.GlassFill
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,

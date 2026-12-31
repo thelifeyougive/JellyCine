@@ -1,6 +1,5 @@
 package com.jellycine.ui.screens.dashboard.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -42,13 +41,13 @@ fun HomeLibrariesRow(
         if (hasScrolled) lazyRowState.scrollToItem(0)
     }
 
-    Column(modifier = modifier.fillMaxWidth().background(Color.Black)) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = stringResource(Res.string.libraries),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
         )
 
         when {
@@ -71,7 +70,8 @@ fun HomeLibrariesRow(
             ) {
                 itemsIndexed(
                     items = libraries,
-                    key = { index, library -> "${library.id ?: library.name ?: "library_item"}_$index" }
+                    key = { index, library -> "${library.id ?: library.name ?: "library_item"}_$index" },
+                    contentType = { _, _ -> "library_card" }
                 ) { _, library ->
                     val onClick = remember(library.id, library.name) { { onLibraryClick(library) } }
                     LibraryItemCard(
