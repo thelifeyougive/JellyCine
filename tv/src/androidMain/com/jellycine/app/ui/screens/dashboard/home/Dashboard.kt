@@ -624,8 +624,17 @@ fun Dashboard(
                 val ShowMyMediaSection =
                     selectedCategory == HomeCategory.HOME && (
                         MyMediaLibraries.isNotEmpty() ||
-                            (homeMyMediaLibrariesQuery.isLoading && MyMediaLibraries.isEmpty())
+                            (homeMyMediaLibrariesQuery.isLoading && MyMediaLibraries.isEmpty()) ||
+                            (homeMyMediaLibrariesQuery.isError && MyMediaLibraries.isEmpty())
                         )
+                // The section can be visible with no focusable tile
+                // (loading, or failed load with nothing persisted).
+                // First-content focus must then fall through to the
+                // next row instead of pointing at a tile that does
+                // not exist, so focus checks use this, not the
+                // visibility flag above.
+                val ShowMyMediaFocusableSection =
+                    ShowMyMediaSection && MyMediaLibraries.isNotEmpty()
 
                 val ShowContinueWatchingSection =
                     continueWatchingEnabled && selectedCategory == HomeCategory.HOME && (
@@ -644,7 +653,7 @@ fun Dashboard(
                 val ShowTopChartsSection =
                     selectedCategory == HomeCategory.HOME && FeaturedItems.isNotEmpty()
                 val IsTopChartsFirstContent = ShowTopChartsSection &&
-                    !ShowMyMediaSection && !ShowContinueWatchingSection
+                    !ShowMyMediaFocusableSection && !ShowContinueWatchingSection
 
                 if (ShowMyMediaSection) {
                     item(key = "my_media_section") {
@@ -652,8 +661,13 @@ fun Dashboard(
                             TvCategoryTilesRow(
                                 libraries = MyMediaLibraries,
                                 isLoading = homeMyMediaLibrariesQuery.isLoading && MyMediaLibraries.isEmpty(),
-                                initialFocusRequester = if (ShowMyMediaSection) contentEntryFocusRequester else null,
-                                returnFocusRequester = if (ShowMyMediaSection) heroActionEntryFocusRequester else null,
+                                error = if (homeMyMediaLibrariesQuery.isError) {
+                                    homeMyMediaLibrariesQuery.error
+                                } else {
+                                    null
+                                },
+                                initialFocusRequester = if (ShowMyMediaFocusableSection) contentEntryFocusRequester else null,
+                                returnFocusRequester = if (ShowMyMediaFocusableSection) heroActionEntryFocusRequester else null,
                                 onReturnTargetChanged = onHomeReturnTargetChanged,
                                 onLibraryClick = { library ->
                                     val contentType = when (library.collectionType) {
@@ -703,8 +717,8 @@ fun Dashboard(
                                     items = ContinueWatchingItems,
                                     isLoading = continueWatchingQuery.isLoading && ContinueWatchingItems.isEmpty(),
                                     error = if (continueWatchingQuery.isError) continueWatchingQuery.error else null,
-                                    initialFocusRequester = if (!ShowMyMediaSection) contentEntryFocusRequester else null,
-                                    returnFocusRequester = if (!ShowMyMediaSection) heroActionEntryFocusRequester else null,
+                                    initialFocusRequester = if (!ShowMyMediaFocusableSection) contentEntryFocusRequester else null,
+                                    returnFocusRequester = if (!ShowMyMediaFocusableSection) heroActionEntryFocusRequester else null,
                                     onReturnTargetChanged = onHomeReturnTargetChanged,
                                     restoreScrollPosition = true,
                                     itemModifier = { rememberTvReturnTarget("continue_watching:${it.id}").modifier },
@@ -763,8 +777,8 @@ fun Dashboard(
                                     items = NextUpItems,
                                     isLoading = nextUpQuery.isLoading && NextUpItems.isEmpty(),
                                     error = if (nextUpQuery.isError) nextUpQuery.error else null,
-                                    initialFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection && !ShowTopChartsSection) contentEntryFocusRequester else null,
-                                    returnFocusRequester = if (!ShowMyMediaSection && !ShowContinueWatchingSection && !ShowTopChartsSection) heroActionEntryFocusRequester else null,
+                                    initialFocusRequester = if (!ShowMyMediaFocusableSection && !ShowContinueWatchingSection && !ShowTopChartsSection) contentEntryFocusRequester else null,
+                                    returnFocusRequester = if (!ShowMyMediaFocusableSection && !ShowContinueWatchingSection && !ShowTopChartsSection) heroActionEntryFocusRequester else null,
                                     onReturnTargetChanged = onHomeReturnTargetChanged,
                                     restoreScrollPosition = true,
                                     itemModifier = { rememberTvReturnTarget("next_up:${it.id}").modifier },
@@ -804,7 +818,7 @@ fun Dashboard(
                             }
                         }
                     } else if (libraries.isNotEmpty() && recentlyAddedLayout != Preferences.RECENTLY_ADDED_LIBRARIES) {
-                        val isFirstContent = !ShowMyMediaSection && !ShowContinueWatchingSection && !ShowNextUpSection && !ShowTopChartsSection
+                        val isFirstContent = !ShowMyMediaFocusableSection && !ShowContinueWatchingSection && !ShowNextUpSection && !ShowTopChartsSection
                         mergedRecentlyAddedRows(
                             sections = libraries,
                             layout = recentlyAddedLayout,
@@ -829,7 +843,7 @@ fun Dashboard(
                                     disablePosterEnhancers = disablePosterEnhancers,
                                     initialFocusRequester = if (
                                         index == 0 &&
-                                        !ShowMyMediaSection &&
+                                        !ShowMyMediaFocusableSection &&
                                         !ShowContinueWatchingSection &&
                                         !ShowNextUpSection &&
                                         !ShowTopChartsSection
@@ -840,7 +854,7 @@ fun Dashboard(
                                     },
                                     returnFocusRequester = if (
                                         index == 0 &&
-                                            !ShowMyMediaSection &&
+                                            !ShowMyMediaFocusableSection &&
                                             !ShowContinueWatchingSection &&
                                             !ShowNextUpSection &&
                                             !ShowTopChartsSection
@@ -862,7 +876,7 @@ fun Dashboard(
                     }
                 }
 
-                val isSmartRowFirst = !ShowMyMediaSection &&
+                val isSmartRowFirst = !ShowMyMediaFocusableSection &&
                     !ShowContinueWatchingSection &&
                     !ShowNextUpSection &&
                     !ShowTopChartsSection &&
@@ -883,8 +897,7 @@ fun Dashboard(
             // Floating resume pill: first Continue Watching item, shown
             // only on Home. No background playback exists outside the
             // player, so this is an honest Continue affordance.
-            val resumeItem = ContinueWatchingItems.firstOrNull()
-                ?.takeIf { it.id != null }
+            val resumeItem = ContinueWatchingItems.firstOrNull { it.id != null }
             if (selectedCategory == HomeCategory.HOME && resumeItem != null) {
                 TvResumePill(
                     item = resumeItem,

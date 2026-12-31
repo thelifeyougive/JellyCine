@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -21,6 +22,7 @@ import com.jellycine.app.ui.screens.dashboard.TvNavInset
 import com.jellycine.app.ui.screens.dashboard.rememberTvReturnTarget
 import com.jellycine.data.model.BaseItemDto
 import com.jellycine.data.repository.MediaRepository
+import com.jellycine.shared.R
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.home.ImageLoader
 import com.jellycine.ui.theme.AppColors
@@ -73,7 +75,7 @@ internal fun TvTopChartsRow(
                 contentType = { _, _ -> "top_chart_card" }
             ) { index, item ->
                 val cardFocusRequester = remember(item.id, index) { FocusRequester() }
-                val returnTarget = rememberTvReturnTarget("top_chart:${item.id}")
+                val returnTarget = rememberTvReturnTarget("top_chart:${item.id}:$index")
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = "${index + 1}",
@@ -122,13 +124,14 @@ private val CategoryGradients = listOf(
 internal fun TvCategoryTilesRow(
     libraries: List<BaseItemDto>,
     isLoading: Boolean,
+    error: String? = null,
     initialFocusRequester: FocusRequester? = null,
     returnFocusRequester: FocusRequester? = null,
     onReturnTargetChanged: ((FocusRequester) -> Unit)? = null,
     onLibraryClick: (BaseItemDto) -> Unit
 ) {
     val rowEntryFocusRequester = remember { FocusRequester() }
-    if (libraries.isEmpty() && !isLoading) return
+    if (libraries.isEmpty() && !isLoading && error == null) return
     Column(modifier = Modifier.padding(start = TvNavInset)) {
         Text(
             text = "Browse by Category",
@@ -137,9 +140,19 @@ internal fun TvCategoryTilesRow(
             color = Color.White,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
+        if (libraries.isEmpty() && error != null) {
+            Text(
+                text = stringResource(R.string.dashboard_failed_load_my_media),
+                color = Color.White.copy(alpha = 0.6f),
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            // Vertical padding leaves room for the focused tile's
+            // scale so it is not clipped by the row bounds.
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRestorer(rowEntryFocusRequester)
@@ -150,7 +163,7 @@ internal fun TvCategoryTilesRow(
                 key = { index, library -> "category_${library.id ?: library.name}_$index" },
                 contentType = { _, _ -> "category_tile" }
             ) { index, library ->
-                val cardFocusRequester = remember(library.id, library.name) { FocusRequester() }
+                val cardFocusRequester = remember(library.id, library.name, index) { FocusRequester() }
                 var isFocused by remember(library.id) { mutableStateOf(false) }
                 val scale by animateFloatAsState(
                     targetValue = if (isFocused) JellyTokens.FocusScale else 1f,
@@ -161,7 +174,7 @@ internal fun TvCategoryTilesRow(
                     label = "category_tile_scale"
                 )
                 val gradient = CategoryGradients[index % CategoryGradients.size]
-                val returnTarget = rememberTvReturnTarget("category_tile:${library.id}")
+                val returnTarget = rememberTvReturnTarget("category_tile:${library.id}:$index")
                 Box(
                     modifier = returnTarget.modifier.then(entryCardModifier(
                         cardFocusRequester = cardFocusRequester,
@@ -194,9 +207,28 @@ internal fun TvCategoryTilesRow(
                             returnTarget.markSelected()
                             onLibraryClick(library)
                         }
-                        .padding(16.dp)
                 ) {
-                    Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                    // Bottom scrim so white text stays readable on the
+                    // bright ends of the category gradients.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(72.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.55f)
+                                    )
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(16.dp)
+                    ) {
                         Text(
                             text = library.name.orEmpty(),
                             color = Color.White,
@@ -206,10 +238,10 @@ internal fun TvCategoryTilesRow(
                             overflow = TextOverflow.Ellipsis
                         )
                         val typeLabel = when (library.collectionType) {
-                            "movies" -> "Movies"
-                            "tvshows" -> "Shows"
-                            "music" -> "Music"
-                            else -> "Library"
+                            "movies" -> stringResource(R.string.movies)
+                            "tvshows" -> stringResource(R.string.search_results_shows)
+                            "music" -> stringResource(R.string.music)
+                            else -> stringResource(R.string.my_media_library_type_library)
                         }
                         Text(
                             text = typeLabel,
@@ -303,7 +335,7 @@ internal fun TvResumePill(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (progress != null) {
+            if (progress != null && progress > 0f) {
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
@@ -323,7 +355,9 @@ internal fun TvResumePill(
                 .background(if (playFocused) Color.White else JellyTokens.SecondaryButtonFill)
                 .border(
                     width = if (playFocused) JellyTokens.FocusStrokeWidth else 1.dp,
-                    color = if (playFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
+                    // Focused fill is white, so the ring must be dark
+                    // (the white FocusStroke would vanish on it).
+                    color = if (playFocused) JellyTokens.Canvas else JellyTokens.GlassStroke,
                     shape = CircleShape
                 )
                 .onFocusChanged { state -> playFocused = state.isFocused }
@@ -335,7 +369,7 @@ internal fun TvResumePill(
         ) {
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = "Resume",
+                contentDescription = stringResource(R.string.resume),
                 tint = when {
                     !canResume -> Color.White.copy(alpha = 0.4f)
                     playFocused -> JellyTokens.PrimaryButtonText
@@ -351,7 +385,7 @@ internal fun TvResumePill(
                 .background(if (infoFocused) Color.White else Color.Transparent)
                 .border(
                     width = if (infoFocused) JellyTokens.FocusStrokeWidth else 1.dp,
-                    color = if (infoFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
+                    color = if (infoFocused) JellyTokens.Canvas else JellyTokens.GlassStroke,
                     shape = CircleShape
                 )
                 .onFocusChanged { state -> infoFocused = state.isFocused }
@@ -363,7 +397,7 @@ internal fun TvResumePill(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Info,
-                contentDescription = "More info",
+                contentDescription = stringResource(R.string.dashboard_more_info),
                 tint = if (infoFocused) JellyTokens.PrimaryButtonText else Color.White,
                 modifier = Modifier.size(20.dp)
             )

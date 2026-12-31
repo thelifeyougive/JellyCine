@@ -1028,7 +1028,9 @@ private fun FeatureHeroPlayButton(
             .background(if (isFocused) Color.White else Color.White.copy(alpha = 0.95f))
             .border(
                 width = if (isFocused) 2.dp else 0.dp,
-                color = if (isFocused) Color.White else Color.Transparent,
+                // Focused (and unfocused) fill is white, so the focus
+                // ring must be dark to be visible on it.
+                color = if (isFocused) JellyTokens.Canvas else Color.Transparent,
                 shape = RoundedCornerShape(999.dp)
             )
             .onFocusChanged { state ->
@@ -1085,7 +1087,9 @@ private fun FeatureHeroCircleButton(
             )
             .border(
                 width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
+                // Focused fill is white; a white FocusStroke ring
+                // would vanish on it, so use the dark canvas tone.
+                color = if (isFocused) JellyTokens.Canvas else JellyTokens.GlassStroke,
                 shape = JellyShapes.Pill
             )
             .onFocusChanged { state ->
