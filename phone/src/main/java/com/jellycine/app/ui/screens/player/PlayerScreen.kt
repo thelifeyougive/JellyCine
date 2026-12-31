@@ -214,7 +214,11 @@ private fun PlayerScreenEffects(
     onLifecycleChange: (Lifecycle.Event) -> Unit,
     onPreferredStreamIndexesChanged: (Int?, Int?) -> Unit
 ) {
-    DisposableEffect(Unit) {
+    // Keyed on the platform instance (not Unit) so if the host
+    // context ever swaps mid-playback, the old instance exits and the
+    // new one re-enters player mode instead of the landscape lock
+    // being dropped with no re-assert.
+    DisposableEffect(platform) {
         platform.enterPlayerMode()
         onDispose { platform.exitPlayerMode(restoreVolume = !useDeviceVolumeInPlayer) }
     }
