@@ -34,7 +34,11 @@ fun PlayerGestureSurface(
     onVolumeChange: (Float) -> Unit,
     onBrightnessChange: (Float) -> Unit,
     onZoomChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Bump to cancel a pending single tap (e.g. a panel/sheet just
+    // opened inside the double-tap window): restarting pointerInput
+    // cancels the pending-tap job with the gesture scope.
+    tapCancelGeneration: Int = 0
 ) {
     val currentGetVolume by rememberUpdatedState(getVolume)
     val currentOnTap by rememberUpdatedState(onTap)
@@ -45,7 +49,7 @@ fun PlayerGestureSurface(
     val currentOnZoomChange by rememberUpdatedState(onZoomChange)
 
     Box(
-        modifier = modifier.pointerInput(preferences) {
+        modifier = modifier.pointerInput(preferences, tapCancelGeneration) {
             val doubleTapTimeout = viewConfiguration.doubleTapTimeoutMillis
             val touchSlop = viewConfiguration.touchSlop
             var pendingTap: Job? = null

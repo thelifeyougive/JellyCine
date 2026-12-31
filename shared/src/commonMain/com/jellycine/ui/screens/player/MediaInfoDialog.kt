@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -37,7 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.jellycine.resources.Res
+import com.jellycine.resources.settings_close
 import com.jellycine.util.formatDecimal
+import org.jetbrains.compose.resources.stringResource
 import com.jellycine.ui.theme.JellyShapes
 import com.jellycine.ui.theme.JellyTokens
 
@@ -101,6 +105,8 @@ fun MediaInfoDialog(
     val horizontalInset = if (compact) 14.dp else 34.dp
     val popupOffset = with(density) { IntOffset(horizontalInset.roundToPx(), 0) }
 
+    val closeLabel = stringResource(Res.string.settings_close)
+
     BackHandler(onBack = onDismiss)
 
     Popup(
@@ -109,8 +115,10 @@ fun MediaInfoDialog(
         onDismissRequest = onDismiss,
         properties = PopupProperties(
             focusable = false,
+            // Back is handled by the BackHandler above; a tap outside
+            // the card dismisses.
             dismissOnBackPress = false,
-            dismissOnClickOutside = false,
+            dismissOnClickOutside = true,
             clippingEnabled = false
         )
     ) {
@@ -159,28 +167,39 @@ fun MediaInfoDialog(
                     SecondaryLine("-> ${mediaInfo.playMethod}")
                 }
 
+                // 48dp touch target around the 24dp visual circle.
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 12.dp)
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(JellyTokens.GlassFillSoft, CircleShape)
-                        .border(JellyTokens.GlassStrokeWidth, JellyTokens.GlassStroke, CircleShape)
-                        .semantics {
-                            contentDescription = "Close media info"
+                        .size(48.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = closeLabel
                             role = Role.Button
                         }
-                        .clickable(onClick = onDismiss),
+                        .clickable(role = Role.Button, onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "\u2715",
-                        color = JellyTokens.TextSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(JellyTokens.GlassFillSoft, CircleShape)
+                            .border(
+                                JellyTokens.GlassStrokeWidth,
+                                JellyTokens.GlassStroke,
+                                CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "\u2715",
+                            color = JellyTokens.TextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
+                    }
                 }
             }
         }
@@ -223,7 +242,10 @@ private fun SecondaryLine(text: String) {
 
 @Composable
 private fun MixedLine(label: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) {}
+    ) {
         Text(
             text = label,
             color = JellyTokens.TextSecondary,

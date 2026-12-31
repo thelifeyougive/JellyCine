@@ -19,6 +19,10 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -122,6 +126,14 @@ internal fun PlayerPanel(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = scrimAlpha))
+                    .semantics {
+                        contentDescription = "Dismiss"
+                        role = Role.Button
+                        onClick(label = "Dismiss") {
+                            onDismiss()
+                            true
+                        }
+                    }
                     .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
             )
 
@@ -292,7 +304,7 @@ internal fun PanelHeader(title: String, onDismiss: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.Rounded.Close,
-                contentDescription = "Close",
+                contentDescription = stringResource(Res.string.settings_close),
                 tint = JellyTokens.TextSecondary,
                 modifier = Modifier.size(22.dp)
             )

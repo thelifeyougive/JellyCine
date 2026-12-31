@@ -12,11 +12,15 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import com.jellycine.data.model.AudioTranscodeMode
 import com.jellycine.player.core.*
-import com.jellycine.player.core.PlayerConstants.CONTROLS_AUTO_HIDE_DELAY
 import com.jellycine.player.core.PlayerConstants.GESTURE_INDICATOR_HIDE_DELAY
 import com.jellycine.player.core.PlayerConstants.NEXT_EPISODE_AUTOPLAY_DELAY
 import com.jellycine.player.preferences.PlayerPreferences
@@ -82,6 +86,10 @@ fun PlayerContent(
     // Settings/chapters sheets owned by ControlsOverlay; while open the
     // controls must not auto-hide out from under the sheet.
     var isSheetOpen by remember { mutableStateOf(false) }
+    // Bumped when a panel/sheet/MediaInfo opens so a pending single
+    // tap (still inside the double-tap window) cannot toggle the
+    // controls out from under the freshly opened surface.
+    var tapCancelGeneration by remember { mutableIntStateOf(0) }
     val isPanelOpen = showAudioTrackDialog ||
         showSubtitleTrackDialog ||
         showStreamingQualityDialog ||
@@ -197,14 +205,14 @@ fun PlayerContent(
 
     LaunchedEffect(uiState.volumeLevel) {
         if (uiState.volumeLevel != null) {
-            delay(CONTROLS_AUTO_HIDE_DELAY)
+            delay(GESTURE_INDICATOR_HIDE_DELAY)
             uiState = uiState.copy(volumeLevel = null)
         }
     }
 
     LaunchedEffect(uiState.brightnessLevel) {
         if (uiState.brightnessLevel != null) {
-            delay(CONTROLS_AUTO_HIDE_DELAY)
+            delay(GESTURE_INDICATOR_HIDE_DELAY)
             uiState = uiState.copy(brightnessLevel = null)
         }
     }
@@ -236,16 +244,46 @@ fun PlayerContent(
         }
     }
 
+    // Auto-hide pauses while any panel/sheet/MediaInfo is open, while
+    // paused, and on error — mirroring the TV PlayerScreen guards.
     LaunchedEffect(
         uiState.controlsVisible,
         playerState.hasStartedPlayback,
+        playerState.playWhenReady,
+        playerState.error,
         autoHideKey,
         isScrubbing,
-        isSheetOpen
+        isSheetOpen,
+        isPanelOpen,
+        showMediaInfo
     ) {
-        if (uiState.controlsVisible && playerState.hasStartedPlayback && !isScrubbing && !isSheetOpen) {
+        if (
+            uiState.controlsVisible &&
+            playerState.hasStartedPlayback &&
+            playerState.playWhenReady &&
+            playerState.error == null &&
+            !isScrubbing &&
+            !isSheetOpen &&
+            !isPanelOpen &&
+            !showMediaInfo
+        ) {
             delay(CONTROLS_HIDE_AFTER_MS)
             uiState = uiState.copy(controlsVisible = false)
+        }
+    }
+
+    // Closing a panel/MediaInfo restarts the full auto-hide delay
+    // (the sheet path resets via onSheetOpenChange below), and opening
+    // any of them cancels a pending single tap.
+    var wasPanelOrMediaInfoOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isPanelOpen, showMediaInfo, isSheetOpen) {
+        val panelOrMediaInfoOpen = isPanelOpen || showMediaInfo
+        if (wasPanelOrMediaInfoOpen && !panelOrMediaInfoOpen) {
+            resetAutoHideTimer()
+        }
+        wasPanelOrMediaInfoOpen = panelOrMediaInfoOpen
+        if (panelOrMediaInfoOpen || isSheetOpen) {
+            tapCancelGeneration++
         }
     }
 
@@ -340,6 +378,7 @@ fun PlayerContent(
 
         PlayerGestureSurface(
             preferences = preferences,
+            tapCancelGeneration = tapCancelGeneration,
             getVolume = { playerVolume },
             onTap = {
                 resetAutoHideTimer()
@@ -419,9 +458,26 @@ fun PlayerContent(
                 resetAutoHideTimer()
                 applyBrightnessLevel(level, false)
             },
+            isSheetOpen = isSheetOpen,
+            isPanelOpen = isPanelOpen,
+            showMediaInfo = showMediaInfo,
+            playbackSettingsLabel = if (playerState.isVideoTranscodingAllowed) {
+                "Quality"
+            } else {
+                "Audio Transcoding"
+            },
+            playbackSettingsValue = if (playerState.isVideoTranscodingAllowed) {
+                currentStreamingQuality
+            } else {
+                currentAudioTranscodeMode.displayName
+            },
             onSheetOpenChange = { open ->
-                isSheetOpen = open
-                resetAutoHideTimer()
+                // Only an actual change resets the timer; duplicate
+                // reports (initial state, disposal) are ignored.
+                if (open != isSheetOpen) {
+                    isSheetOpen = open
+                    resetAutoHideTimer()
+                }
             }
         )
 
@@ -517,8 +573,15 @@ internal fun BoxScope.PlayerOverlayHost(
     playerBrightness: Float,
     onVolumeLevelChange: (Float) -> Unit,
     onBrightnessLevelChange: (Float) -> Unit,
-    onSheetOpenChange: (Boolean) -> Unit
+    onSheetOpenChange: (Boolean) -> Unit,
+    // Skip/credits prompts stay hidden while any of these is open.
+    isSheetOpen: Boolean = false,
+    isPanelOpen: Boolean = false,
+    showMediaInfo: Boolean = false,
+    playbackSettingsLabel: String = "Quality",
+    playbackSettingsValue: String = ""
 ) {
+    val promptsBlocked = isSheetOpen || isPanelOpen || showMediaInfo
     var nextEpisodeButtonProgress by remember(
         activeCreditsSegment?.startMs,
         activeCreditsSegment?.endMs,
@@ -594,6 +657,9 @@ internal fun BoxScope.PlayerOverlayHost(
                 controller.toggleLock()
             },
             currentStreamingQuality = currentStreamingQuality,
+            aspectRatioMode = playerState.aspectRatioMode,
+            playbackSettingsLabel = playbackSettingsLabel,
+            playbackSettingsValue = playbackSettingsValue,
             showPlaybackSettingsButton = hasPlaybackSettings,
             onShowPlaybackSettings = {
                 resetAutoHideTimer()
@@ -645,7 +711,8 @@ internal fun BoxScope.PlayerOverlayHost(
     }
 
     AnimatedVisibility(
-        visible = activeSkippableSegment != null &&
+        visible = !promptsBlocked &&
+            activeSkippableSegment != null &&
             activeSkippableSegment.type != SkippableSegmentType.CREDITS,
         enter = fadeIn(),
         exit = fadeOut(),
@@ -684,7 +751,8 @@ internal fun BoxScope.PlayerOverlayHost(
     }
 
     AnimatedVisibility(
-        visible = activeCreditsSegment != null &&
+        visible = !promptsBlocked &&
+            activeCreditsSegment != null &&
             !dismissedCreditsPrompt,
         enter = fadeIn(),
         exit = fadeOut(),
@@ -772,7 +840,11 @@ fun NextEpisodeProgressPill(
                     )
                 }
             }
-            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = label
+            }
+            .clickable(role = Role.Button, onClick = onClick)
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.12f),
@@ -785,7 +857,7 @@ fun NextEpisodeProgressPill(
         Text(
             text = label,
             fontSize = 14.sp,
-            modifier = Modifier.drawWithContent {
+            modifier = Modifier.clearAndSetSemantics {}.drawWithContent {
                 val progressEdge = (size.width * progressFraction().coerceIn(0f, 1f)).coerceIn(0f, size.width)
                 clipRect(left = progressEdge) {
                     this@drawWithContent.drawContent()
@@ -797,7 +869,7 @@ fun NextEpisodeProgressPill(
         Text(
             text = label,
             fontSize = 14.sp,
-            modifier = Modifier.drawWithContent {
+            modifier = Modifier.clearAndSetSemantics {}.drawWithContent {
                 val progressEdge = (size.width * progressFraction().coerceIn(0f, 1f)).coerceIn(0f, size.width)
                 val overlapPx = 1.dp.toPx()
                 clipRect(right = (progressEdge + overlapPx).coerceAtMost(size.width)) {

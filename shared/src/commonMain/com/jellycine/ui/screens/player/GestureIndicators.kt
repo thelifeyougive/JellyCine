@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -106,6 +108,7 @@ private fun VolumeIndicator(
 
     GestureIndicatorCard(
         icon = volumeIcon,
+        label = "Volume",
         value = "${(level * 100).toInt()}%",
         progress = level,
         modifier = modifier
@@ -125,6 +128,7 @@ private fun BrightnessIndicator(
 
     GestureIndicatorCard(
         icon = brightnessIcon,
+        label = "Brightness",
         value = "${(level * 100).toInt()}%",
         progress = level,
         modifier = modifier
@@ -138,6 +142,9 @@ private fun SeekIndicator(
 ) {
     Row(
         modifier = modifier
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Seek $position"
+            }
             .glassSurface(shape = JellyShapes.Pill)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -168,12 +175,16 @@ private fun SeekIndicator(
 @Composable
 private fun GestureIndicatorCard(
     icon: ImageVector,
+    label: String,
     value: String,
     progress: Float,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+            }
             .glassSurface(shape = RoundedCornerShape(24.dp))
             .padding(horizontal = 14.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

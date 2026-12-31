@@ -262,9 +262,9 @@ private fun ColumnScope.StyleList(preferences: PlayerPreferences, onStyleChanged
                 onSelected = { set((position + 1) % setting.options.size) },
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        StepButton(Icons.Rounded.ChevronLeft, position > 0) { set((position - 1).coerceAtLeast(0)) }
+                        StepButton(Icons.Rounded.ChevronLeft, "Decrease", position > 0) { set((position - 1).coerceAtLeast(0)) }
                         Text(text = values[index], color = JellyTokens.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                        StepButton(Icons.Rounded.ChevronRight, position < setting.options.lastIndex) {
+                        StepButton(Icons.Rounded.ChevronRight, "Increase", position < setting.options.lastIndex) {
                             set((position + 1).coerceAtMost(setting.options.lastIndex))
                         }
                     }
@@ -306,13 +306,23 @@ private fun TabPill(label: String, isSelected: Boolean, onSelected: () -> Unit, 
 }
 
 @Composable
-private fun StepButton(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(
+    icon: ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
     IconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(32.dp).clip(CircleShape)
     ) {
-        RowIcon(icon, if (enabled) JellyTokens.TextSecondary else JellyTokens.TextMuted)
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) JellyTokens.TextSecondary else JellyTokens.TextMuted,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 

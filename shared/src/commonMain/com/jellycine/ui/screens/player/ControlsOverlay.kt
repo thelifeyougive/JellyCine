@@ -22,9 +22,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
@@ -65,6 +72,15 @@ fun ControlsOverlay(
     isLocked: Boolean = false,
     onToggleLock: () -> Unit = {},
     currentStreamingQuality: String = "",
+    // Current aspect-ratio mode from PlayerState (host-threaded); the
+    // settings sheet shows it as the row value instead of "Tap to cycle".
+    aspectRatioMode: String = "Fit",
+    // Host-computed playback-settings label/value: Quality + streaming
+    // quality when video transcoding is allowed, otherwise
+    // Audio Transcoding + the audio transcode mode. Blank value falls
+    // back to currentStreamingQuality for previews/legacy callers.
+    playbackSettingsLabel: String = "Quality",
+    playbackSettingsValue: String = "",
     showPlaybackSettingsButton: Boolean = true,
     onShowPlaybackSettings: () -> Unit = {},
     onShowAudioTrackSelection: () -> Unit = {},
@@ -95,11 +111,18 @@ fun ControlsOverlay(
     var showChaptersSheet by remember { mutableStateOf(false) }
     var logoFailed by remember(mediaLogoUrl) { mutableStateOf(false) }
     val currentOnSheetOpenChange by rememberUpdatedState(onSheetOpenChange)
+    // Report only actual open/close transitions: the initial closed
+    // state and disposal must not reset the host auto-hide timer.
+    var lastReportedSheetOpen by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(showSettingsSheet, showChaptersSheet) {
-        currentOnSheetOpenChange(showSettingsSheet || showChaptersSheet)
-    }
-    DisposableEffect(Unit) {
-        onDispose { currentOnSheetOpenChange(false) }
+        val sheetOpen = showSettingsSheet || showChaptersSheet
+        if (lastReportedSheetOpen != sheetOpen) {
+            val isInitialReport = lastReportedSheetOpen == null
+            lastReportedSheetOpen = sheetOpen
+            if (!isInitialReport || sheetOpen) {
+                currentOnSheetOpenChange(sheetOpen)
+            }
+        }
     }
     // Back closes an open sheet before the host's BackHandler exits.
     BackHandler(enabled = showSettingsSheet || showChaptersSheet) {
@@ -126,6 +149,9 @@ fun ControlsOverlay(
     val useHdr10Badge = hdrBadgeLabel == "HDR10"
     val useHdrBadge = hdrBadgeLabel == "HDR"
     val useDolbyVisionBadge = hdrBadgeLabel == "DV"
+    val effectivePlaybackSettingsValue = playbackSettingsValue.ifBlank {
+        currentStreamingQuality.ifBlank { "Original" }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val narrowWidth = maxWidth < 560.dp
@@ -163,42 +189,50 @@ fun ControlsOverlay(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (!isLocked) {
-                GlassCircleButton(onClick = onBackClick, size = 44.dp) {
+                GlassCircleButton(onClick = onBackClick, size = 44.dp, label = "Back") {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(22.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(14.dp))
-                if (logoRequest != null && !logoFailed) {
-                    AsyncImage(
-                        model = logoRequest,
-                        contentDescription = "$title logo",
-                        contentScale = ContentScale.Fit,
-                        onError = { logoFailed = true },
-                        modifier = Modifier
-                            .height(42.dp)
-                            .widthIn(min = 42.dp, max = if (narrowWidth) 150.dp else 200.dp)
-                    )
-                } else if (title.isNotBlank()) {
-                    Text(
-                        text = title,
-                        color = Color.White,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
+                // Weighted slot so a long title/logo ellipsizes within the
+                // remaining width instead of pushing the volume slider
+                // off a narrow screen.
+                Box(modifier = Modifier.weight(1f)) {
+                    if (logoRequest != null && !logoFailed) {
+                        AsyncImage(
+                            model = logoRequest,
+                            contentDescription = "$title logo",
+                            contentScale = ContentScale.Fit,
+                            alignment = Alignment.CenterStart,
+                            onError = { logoFailed = true },
+                            modifier = Modifier
+                                .height(42.dp)
+                                .widthIn(min = 42.dp, max = if (narrowWidth) 150.dp else 200.dp)
+                        )
+                    } else if (title.isNotBlank()) {
+                        Text(
+                            text = title,
+                            color = Color.White,
+                            fontSize = if (narrowWidth) 22.sp else 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.weight(1f))
                 if (volumeLevel != null && onVolumeChange != null) {
                     Slider(
                         value = volumeLevel.coerceIn(0f, 1f),
                         onValueChange = { onVolumeChange(it.coerceIn(0f, 1f)) },
-                        modifier = Modifier.width(if (narrowWidth) 72.dp else 120.dp),
+                        modifier = Modifier
+                            .width(if (narrowWidth) 72.dp else 120.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "Volume"
+                            },
                         colors = SliderDefaults.colors(
                             thumbColor = Color.White,
                             activeTrackColor = Color.White,
@@ -208,17 +242,17 @@ fun ControlsOverlay(
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = "Volume",
+                        contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
                     )
                 }
             } else {
                 Spacer(modifier = Modifier.weight(1f))
-                GlassCircleButton(onClick = onToggleLock, size = 44.dp) {
+                GlassCircleButton(onClick = onToggleLock, size = 44.dp, label = "Unlock") {
                     Icon(
                         imageVector = Icons.Filled.Lock,
-                        contentDescription = "Unlock",
+                        contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(22.dp)
                     )
@@ -237,7 +271,7 @@ fun ControlsOverlay(
             ) {
                 Icon(
                     imageVector = Icons.Filled.BrightnessHigh,
-                    contentDescription = "Brightness",
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
@@ -248,34 +282,61 @@ fun ControlsOverlay(
             }
         }
 
-        // ---- Centre: prev / -seek / 68dp glass play-pause / +seek / next ----
+        // ---- Centre: prev / -seek / glass play-pause / +seek / next ----
+        // On narrow widths with both episode buttons present the whole
+        // cluster shrinks so it fits instead of clipping at the edges.
         if (!isLocked) {
+            val shrinkCentre = narrowWidth && canPlayPreviousEpisode && canPlayNextEpisode
+            val episodeButtonSize = if (shrinkCentre) 44.dp else 54.dp
+            val seekButtonSize = if (shrinkCentre) 48.dp else 56.dp
+            val playButtonSize = if (shrinkCentre) 60.dp else 68.dp
             Row(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(horizontal = if (narrowWidth) 16.dp else 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (narrowWidth) 14.dp else 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(
+                    when {
+                        shrinkCentre -> 10.dp
+                        narrowWidth -> 14.dp
+                        else -> 28.dp
+                    }
+                ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (canPlayPreviousEpisode) {
-                    GlassCircleButton(onClick = onPlayPreviousEpisode, size = 54.dp) {
+                    GlassCircleButton(
+                        onClick = onPlayPreviousEpisode,
+                        size = episodeButtonSize,
+                        label = stringResource(Res.string.player_previous_episode)
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.SkipPrevious,
-                            contentDescription = stringResource(Res.string.player_previous_episode),
+                            contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(if (shrinkCentre) 26.dp else 30.dp)
                         )
                     }
                 }
-                GlassCircleButton(onClick = onSeekBackward, size = 56.dp) {
+                GlassCircleButton(
+                    onClick = onSeekBackward,
+                    size = seekButtonSize,
+                    label = "Replay $seekBackwardSeconds seconds"
+                ) {
                     Icon(
                         imageVector = replayIcon(seekBackwardSeconds),
-                        contentDescription = "Replay $seekBackwardSeconds seconds",
+                        contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(if (shrinkCentre) 30.dp else 34.dp)
                     )
                 }
-                GlassCircleButton(onClick = onPlayPause, size = 68.dp, strong = true) {
+                GlassCircleButton(
+                    onClick = onPlayPause,
+                    size = playButtonSize,
+                    strong = true,
+                    label = stringResource(
+                        if (isPlaying) Res.string.pause else Res.string.play
+                    )
+                ) {
                     if (isPlaying) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -284,32 +345,36 @@ fun ControlsOverlay(
                             Box(
                                 modifier = Modifier
                                     .width(9.dp)
-                                    .height(34.dp)
+                                    .height(if (shrinkCentre) 30.dp else 34.dp)
                                     .background(Color.White, RoundedCornerShape(6.dp))
                             )
                             Box(
                                 modifier = Modifier
                                     .width(9.dp)
-                                    .height(34.dp)
+                                    .height(if (shrinkCentre) 30.dp else 34.dp)
                                     .background(Color.White, RoundedCornerShape(6.dp))
                             )
                         }
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = "Play",
+                            contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(if (shrinkCentre) 38.dp else 44.dp)
                         )
                     }
                 }
-                GlassCircleButton(onClick = onSeekForward, size = 56.dp) {
+                GlassCircleButton(
+                    onClick = onSeekForward,
+                    size = seekButtonSize,
+                    label = "Forward $seekForwardSeconds seconds"
+                ) {
                     Icon(
                         imageVector = replayforwardIcon(seekForwardSeconds),
-                        contentDescription = "Forward $seekForwardSeconds seconds",
+                        contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(if (shrinkCentre) 30.dp else 34.dp)
                             .graphicsLayer {
                                 if (seekForwardSeconds != 5 &&
                                     seekForwardSeconds != 10 &&
@@ -321,12 +386,16 @@ fun ControlsOverlay(
                     )
                 }
                 if (canPlayNextEpisode) {
-                    GlassCircleButton(onClick = onPlayNextEpisode, size = 54.dp) {
+                    GlassCircleButton(
+                        onClick = onPlayNextEpisode,
+                        size = episodeButtonSize,
+                        label = stringResource(Res.string.player_next_episode)
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.SkipNext,
-                            contentDescription = stringResource(Res.string.player_next_episode),
+                            contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(if (shrinkCentre) 26.dp else 30.dp)
                         )
                     }
                 }
@@ -339,7 +408,11 @@ fun ControlsOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = 24.dp, end = 24.dp, bottom = 14.dp)
+                    .padding(
+                        start = if (narrowWidth) 16.dp else 24.dp,
+                        end = if (narrowWidth) 16.dp else 24.dp,
+                        bottom = 14.dp
+                    )
                     .align(Alignment.BottomCenter)
             ) {
                 Row(
@@ -347,7 +420,10 @@ fun ControlsOverlay(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                    // Weighted (not fill=false) so title/tabs ellipsize
+                    // inside the space left by the icon row on narrow
+                    // widths instead of being clipped by it.
+                    Column(modifier = Modifier.weight(1f)) {
                         if (!seasonEpisodeLabel.isNullOrBlank()) {
                             Text(
                                 text = seasonEpisodeLabel,
@@ -431,7 +507,11 @@ fun ControlsOverlay(
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(
+                                if (narrowWidth) 16.dp else 22.dp
+                            )
+                        ) {
                             Text(
                                 text = "Info",
                                 color = Color.White,
@@ -455,43 +535,68 @@ fun ControlsOverlay(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassCircleButton(onClick = onToggleLock, size = 44.dp) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(
+                            if (narrowWidth) 6.dp else 10.dp
+                        )
+                    ) {
+                        val bottomButtonSize = if (narrowWidth) 40.dp else 44.dp
+                        GlassCircleButton(
+                            onClick = onToggleLock,
+                            size = bottomButtonSize,
+                            label = "Lock"
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.LockOpen,
-                                contentDescription = "Lock",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
-                        GlassCircleButton(onClick = onShowSubtitleTrackSelection, size = 44.dp) {
+                        GlassCircleButton(
+                            onClick = onShowSubtitleTrackSelection,
+                            size = bottomButtonSize,
+                            label = stringResource(Res.string.player_dialog_subtitles_title)
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.Subtitles,
-                                contentDescription = "Subtitles",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
-                        GlassCircleButton(onClick = onShowAudioTrackSelection, size = 44.dp) {
+                        GlassCircleButton(
+                            onClick = onShowAudioTrackSelection,
+                            size = bottomButtonSize,
+                            label = stringResource(Res.string.player_dialog_audio_title)
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.Audiotrack,
-                                contentDescription = "Audio Tracks",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
-                        GlassCircleButton(onClick = onCycleAspectRatio, size = 44.dp) {
+                        GlassCircleButton(
+                            onClick = onCycleAspectRatio,
+                            size = bottomButtonSize,
+                            label = "Aspect Ratio"
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.AspectRatio,
-                                contentDescription = "Aspect Ratio",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
-                        GlassCircleButton(onClick = { showSettingsSheet = true }, size = 44.dp) {
+                        GlassCircleButton(
+                            onClick = { showSettingsSheet = true },
+                            size = bottomButtonSize,
+                            label = "Playback Settings ($effectivePlaybackSettingsValue)"
+                        ) {
                             Icon(
                                 imageVector = Icons.Outlined.Settings,
-                                contentDescription = "Playback Settings ($currentStreamingQuality)",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(21.dp)
                             )
@@ -541,19 +646,21 @@ fun ControlsOverlay(
 
         // ---- Settings sheet: existing controls only ----
         if (showSettingsSheet && !isLocked) {
-            PlayerSheet(onDismiss = { showSettingsSheet = false }) {
+            PlayerSheet(
+                onDismiss = { showSettingsSheet = false },
+                sheetMaxHeight = maxHeight * 0.85f
+            ) {
+                // Cycling aspect stays in the sheet so the new mode is
+                // visible as the row value.
                 SheetRow(
                     label = "Aspect Ratio",
-                    value = "Tap to cycle",
-                    onClick = {
-                        showSettingsSheet = false
-                        onCycleAspectRatio()
-                    }
+                    value = aspectRatioMode.ifBlank { "Fit" },
+                    onClick = { onCycleAspectRatio() }
                 )
                 if (showPlaybackSettingsButton) {
                     SheetRow(
-                        label = "Quality",
-                        value = currentStreamingQuality.ifBlank { "Original" },
+                        label = playbackSettingsLabel,
+                        value = effectivePlaybackSettingsValue,
                         onClick = {
                             showSettingsSheet = false
                             onShowPlaybackSettings()
@@ -561,7 +668,7 @@ fun ControlsOverlay(
                     )
                 }
                 SheetRow(
-                    label = "Audio",
+                    label = stringResource(Res.string.player_dialog_audio_title),
                     value = "",
                     onClick = {
                         showSettingsSheet = false
@@ -569,7 +676,7 @@ fun ControlsOverlay(
                     }
                 )
                 SheetRow(
-                    label = "Subtitles",
+                    label = stringResource(Res.string.player_dialog_subtitles_title),
                     value = "",
                     onClick = {
                         showSettingsSheet = false
@@ -589,13 +696,17 @@ fun ControlsOverlay(
 
         // ---- Chapters sheet: existing markers, seek via onSeek ----
         if (showChaptersSheet && !isLocked && chapterMarkers.isNotEmpty()) {
-            PlayerSheet(onDismiss = { showChaptersSheet = false }) {
+            PlayerSheet(
+                onDismiss = { showChaptersSheet = false },
+                sheetMaxHeight = maxHeight * 0.85f
+            ) {
                 Column(
                     modifier = Modifier
                         .heightIn(max = 320.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    chapterMarkers.forEachIndexed { index, marker ->
+                    chapterMarkers.sortedBy { it.positionMs }
+                        .forEachIndexed { index, marker ->
                         SheetRow(
                             label = marker.label?.takeIf { it.isNotBlank() }
                                 ?: "Chapter ${index + 1}",
@@ -622,6 +733,7 @@ private fun GlassCircleButton(
     onClick: () -> Unit,
     size: Dp,
     strong: Boolean = false,
+    label: String? = null,
     content: @Composable () -> Unit
 ) {
     Box(
@@ -632,6 +744,13 @@ private fun GlassCircleButton(
                 shape = CircleShape,
                 fill = if (strong) JellyTokens.GlassFillStrong else JellyTokens.GlassFill
             )
+            // One merged button node: explicit label when given (icon
+            // content descriptions are null at those call sites, e.g.
+            // the pause bars have no icon at all).
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                if (label != null) contentDescription = label
+            }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -647,61 +766,97 @@ private fun GlassVerticalSlider(
 ) {
     var heightPx by remember { mutableIntStateOf(0) }
     val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val clampedValue = value.coerceIn(0.01f, 1f)
+    // Pointer input lives on the outer 48dp-wide area (the visible
+    // glass track is 36dp with 6dp inner padding, so the old inner
+    // target was only ~24dp wide). The 6dp track padding is
+    // subtracted in the value math so offsets map onto the fill.
     Box(
         modifier = modifier
-            .width(36.dp)
+            .width(48.dp)
             .height(150.dp)
-            .clip(JellyShapes.Pill)
-            .glassSurface(shape = JellyShapes.Pill)
-            // Padding before size/pointer handling so tap/drag offsets
-            // map onto the inner fill track, not the outer glass box.
-            .padding(6.dp)
             .onSizeChanged { heightPx = it.height }
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    if (heightPx > 0) {
-                        currentOnValueChange(
-                            (1f - offset.y / heightPx.toFloat()).coerceIn(0.01f, 1f)
-                        )
-                    }
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Brightness"
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = clampedValue,
+                    range = 0.01f..1f
+                )
+                stateDescription = "${(clampedValue * 100).toInt()}%"
+                setProgress { target ->
+                    currentOnValueChange(target.coerceIn(0.01f, 1f))
+                    true
                 }
             }
             .pointerInput(Unit) {
+                val trackPaddingPx = 6.dp.toPx()
+                fun valueForY(y: Float): Float? {
+                    val trackHeightPx = heightPx - trackPaddingPx * 2f
+                    if (trackHeightPx <= 0f) return null
+                    return (1f - (y - trackPaddingPx) / trackHeightPx)
+                        .coerceIn(0.01f, 1f)
+                }
+                detectTapGestures { offset ->
+                    valueForY(offset.y)?.let(currentOnValueChange)
+                }
+            }
+            .pointerInput(Unit) {
+                val trackPaddingPx = 6.dp.toPx()
+                fun valueForY(y: Float): Float? {
+                    val trackHeightPx = heightPx - trackPaddingPx * 2f
+                    if (trackHeightPx <= 0f) return null
+                    return (1f - (y - trackPaddingPx) / trackHeightPx)
+                        .coerceIn(0.01f, 1f)
+                }
                 detectVerticalDragGestures { change, _ ->
                     change.consume()
-                    if (heightPx > 0) {
-                        currentOnValueChange(
-                            (1f - change.position.y / heightPx.toFloat())
-                                .coerceIn(0.01f, 1f)
-                        )
-                    }
+                    valueForY(change.position.y)?.let(currentOnValueChange)
                 }
             },
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(value.coerceIn(0f, 1f))
-                .background(Color.White, JellyShapes.Pill)
-        )
+                .width(36.dp)
+                .fillMaxHeight()
+                .clip(JellyShapes.Pill)
+                .glassSurface(shape = JellyShapes.Pill)
+                .padding(6.dp),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(clampedValue)
+                    .background(Color.White, JellyShapes.Pill)
+            )
+        }
     }
 }
 
 @Composable
 private fun BoxScope.PlayerSheet(
     onDismiss: () -> Unit,
+    // Derived by the caller from its BoxWithConstraints maxHeight, not
+    // the window, so split-screen / embedded sizes cap correctly.
+    sheetMaxHeight: Dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val density = LocalDensity.current
-    val sheetMaxHeight = with(density) {
-        LocalWindowInfo.current.containerSize.height.toDp() * 0.85f
-    }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.45f))
-            .clickable(onClick = onDismiss)
+            .semantics {
+                contentDescription = "Dismiss"
+                role = Role.Button
+                onClick(label = "Dismiss") {
+                    onDismiss()
+                    true
+                }
+            }
+            .pointerInput(onDismiss) {
+                detectTapGestures { onDismiss() }
+            }
     )
     Column(
         modifier = Modifier
@@ -722,11 +877,10 @@ private fun BoxScope.PlayerSheet(
             .clip(JellyShapes.Container)
             .verticalScroll(rememberScrollState())
             // Consume taps on the sheet itself so they do not fall
-            // through to the scrim and dismiss it.
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {}
+            // through to the scrim and dismiss it. pointerInput (not
+            // an anonymous clickable) keeps it out of the semantics
+            // tree; row clicks still win as child gestures.
+            .pointerInput(Unit) { detectTapGestures {} }
             .padding(horizontal = 22.dp, vertical = 14.dp),
         content = content
     )
@@ -742,7 +896,7 @@ private fun SheetRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -835,6 +989,25 @@ private fun SeekBar(
     Box(
         modifier = modifier
             .height(28.dp)
+            .semantics {
+                contentDescription = "Seek bar"
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = scrubProgress.coerceIn(0f, 1f),
+                    range = 0f..1f
+                )
+                if (duration > 0L) {
+                    stateDescription =
+                        "${formatTime((duration * scrubProgress).toLong())} / ${formatTime(duration)}"
+                }
+                setProgress { target ->
+                    if (duration > 0L) {
+                        currentOnSeek(target.coerceIn(0f, 1f))
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
             .onSizeChanged { widthPx = it.width }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -886,12 +1059,20 @@ private fun SeekBar(
                 .align(Alignment.TopStart)
                 .wrapContentSize(unbounded = true)
                 .zIndex(1f)
-                .offset {
-                    val thumbCenterX = (widthPx * renderedProgress).roundToInt()
-                    val bubbleHalfPx = 32.dp.roundToPx()
-                    val bubbleX = (thumbCenterX - bubbleHalfPx)
-                        .coerceIn(0, (widthPx - bubbleHalfPx * 2).coerceAtLeast(0))
-                    IntOffset(bubbleX, bubbleYOffsetPx)
+                // Clamp by the bubble's measured width (same approach
+                // as the TV SeekTrack), not an assumed half-width, so
+                // long timestamps stay on screen at both ends.
+                .layout { measurable, _ ->
+                    val placeable = measurable.measure(Constraints())
+                    val maxX = (widthPx - placeable.width).coerceAtLeast(0)
+                    val x = (widthPx * renderedProgress - placeable.width / 2f)
+                        .roundToInt()
+                        .coerceIn(0, maxX)
+                    // Report the seek-bar width (constraints here are
+                    // unbounded from wrapContentSize above).
+                    layout(widthPx, 0) {
+                        placeable.place(x, bubbleYOffsetPx)
+                    }
                 },
             enter = fadeIn(),
             exit = fadeOut()
@@ -981,7 +1162,9 @@ fun DrawScope.drawSeekTrack(
 
     if (duration > 0L && chapterMarkers.isNotEmpty()) {
         var lastMarkerX = Float.NEGATIVE_INFINITY
-        chapterMarkers.forEach { marker ->
+        // Sorted so the minimum-spacing dedupe keeps the earliest tick
+        // of a cluster regardless of the order markers arrive in.
+        chapterMarkers.sortedBy { it.positionMs }.forEach { marker ->
             val markerProgress = (marker.positionMs.toFloat() / duration.toFloat())
                 .coerceIn(0f, 1f)
             if (markerProgress <= 0f || markerProgress >= 1f) return@forEach
@@ -989,6 +1172,16 @@ fun DrawScope.drawSeekTrack(
             val markerX = trackStart.x + trackWidth * markerProgress
             if (abs(markerX - lastMarkerX) < markerSpacingPx) return@forEach
 
+            // Two-tone tick: dark underlay wider than the light core,
+            // so it stays visible over the played (accent), buffered
+            // (light) and unplayed track alike.
+            drawLine(
+                color = Color.Black.copy(alpha = 0.55f),
+                start = Offset(markerX, yOffset - trackHeight / 2f + markerVerticalInset),
+                end = Offset(markerX, yOffset + trackHeight / 2f - markerVerticalInset),
+                strokeWidth = markerStrokeWidth + 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
             drawLine(
                 color = style.markerColor,
                 start = Offset(markerX, yOffset - trackHeight / 2f + markerVerticalInset),
