@@ -25,6 +25,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.Brush
@@ -34,6 +35,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jellycine.data.network.DiscoveredServer
@@ -502,6 +504,7 @@ private fun DiscoveredServersSection(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(JellyShapes.CategoryTile)
                         .clickable(enabled = !isLoading) { onSelectServer(server) },
                     shape = JellyShapes.CategoryTile,
                     color = JellyTokens.GlassFillSoft,
@@ -525,12 +528,16 @@ private fun DiscoveredServersSection(
                                 text = server.name,
                                 color = Color.White,
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = server.address,
                                 color = Color.White.copy(alpha = 0.5f),
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -651,7 +658,7 @@ private fun ConnectionForm(
             ) {
                 Text(
                     text = errorMessage ?: "",
-                    color = JellyRed,
+                    color = AppColors.DangerLight,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -673,7 +680,9 @@ private fun ConnectionForm(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = JellyTokens.PrimaryButtonText,
+                        // White: the button is disabled (dark glass fill)
+                        // while loading, so dark text color was invisible.
+                        color = Color.White,
                         strokeWidth = 2.dp
                     )
                 } else {
@@ -805,7 +814,7 @@ private fun LoginForm(
             ) {
                 Text(
                     text = errorMessage ?: "",
-                    color = JellyRed,
+                    color = AppColors.DangerLight,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -827,7 +836,9 @@ private fun LoginForm(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = JellyTokens.PrimaryButtonText,
+                        // White: the button is disabled (dark glass fill)
+                        // while loading, so dark text color was invisible.
+                        color = Color.White,
                         strokeWidth = 2.dp
                     )
                 } else {
@@ -873,7 +884,11 @@ private fun LoginForm(
                                 } else {
                                     stringResource(Res.string.auth_quick_connect)
                                 },
-                                color = Color.White
+                                color = if (isBusy && quickConnectCode == null) {
+                                    Color.White.copy(alpha = 0.45f)
+                                } else {
+                                    Color.White
+                                }
                             )
                         }
                     }
