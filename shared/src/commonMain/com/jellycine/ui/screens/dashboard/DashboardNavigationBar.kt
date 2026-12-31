@@ -1,33 +1,75 @@
 package com.jellycine.ui.screens.dashboard
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.*
-import androidx.compose.ui.draw.*
-import androidx.compose.ui.geometry.*
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.*
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jellycine.resources.*
-import kotlin.math.*
-import org.jetbrains.compose.resources.*
-import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 val DashboardNavigationBarHeight = 68.dp
 
+/**
+ * Stage 4 phone navigation: a floating, full-pill frosted-glass bar
+ * hovering 16dp above the gesture bar (below 600dp; the >=600dp glass
+ * sidebar in [DashboardShell] is untouched).
+ *
+ * All five existing destinations stay reachable in one row:
+ * Home, Library (MyMedia), Search, Favorites, Settings. Offline keeps
+ * only Home and Settings in a narrower centered pill. A white pill
+ * indicator slides behind the selected tab; the active item shows its
+ * icon plus label in dark #050507 on white, inactive items are white
+ * at 75% with icon only. No red accent and no 3D curved bar.
+ */
 @Composable
 fun DashboardNavigationBar(
     currentRoute: String?,
@@ -35,26 +77,11 @@ fun DashboardNavigationBar(
     onNavigate: (DashboardDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
-    val containerSize = LocalWindowInfo.current.containerSize
-    val screenWidth = with(density) { containerSize.width.toDp() }
-    val screenHeight = with(density) { containerSize.height.toDp() }
-    val isLandscape = screenWidth > screenHeight
-    val isTablet = screenWidth >= 600.dp
-    val shouldUseMobileBarWidth = isLandscape || isTablet
-    val mobileLikeBarWidth = (min(screenWidth.value, screenHeight.value).dp - 32.dp)
-        .coerceIn(320.dp, 390.dp)
-    val barOuterHorizontalPadding = if (shouldUseMobileBarWidth) 0.dp else 16.dp
-    val barInnerHorizontalPadding = if (shouldUseMobileBarWidth) 10.dp else 16.dp
-    val navGroupSpacing = if (shouldUseMobileBarWidth) 12.dp else 20.dp
-    val innerItemOffset = if (shouldUseMobileBarWidth) 16.dp else 22.dp
-    val outerItemOffset = if (shouldUseMobileBarWidth) 0.dp else 10.dp
-    val bottomBarHeight = DashboardNavigationBarHeight
-
-    val sideDestinations = if (isNetworkAvailable) {
+    val destinations = if (isNetworkAvailable) {
         listOf(
             DashboardDestination.Home,
             DashboardDestination.MyMedia,
+            DashboardDestination.Search,
             DashboardDestination.Favorites,
             DashboardDestination.Settings
         )
@@ -64,338 +91,94 @@ fun DashboardNavigationBar(
             DashboardDestination.Settings
         )
     }
-    val isOfflineTwoTabMode = !isNetworkAvailable && sideDestinations.size == 2
-    val offlineItemSlotWidth = 72.dp
-    val offlineItemSpacing = 18.dp
-    val offlineRowHorizontalPadding = 12.dp
-    val offlineBarWidth = (offlineRowHorizontalPadding * 2) +
-        (offlineItemSlotWidth * sideDestinations.size) +
-        (offlineItemSpacing * (sideDestinations.size - 1).coerceAtLeast(0))
+    val selectedIndex = destinations.indexOfFirst { it.route == currentRoute }
 
     Box(
         modifier = modifier
-            .then(
-                if (isOfflineTwoTabMode) {
-                    Modifier.width(offlineBarWidth)
-                } else if (shouldUseMobileBarWidth) {
-                    Modifier.width(mobileLikeBarWidth)
-                } else {
-                    Modifier.fillMaxWidth()
-                }
-            )
+            .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(
-                horizontal = if (isOfflineTwoTabMode) 0.dp else barOuterHorizontalPadding,
-                vertical = 10.dp
-            )
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 16.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(bottomBarHeight)
+                .then(
+                    if (isNetworkAvailable) {
+                        Modifier
+                            .widthIn(max = 480.dp)
+                            .fillMaxWidth()
+                    } else {
+                        Modifier.width(208.dp)
+                    }
+                )
+                .height(DashboardNavigationBarHeight)
                 .shadow(
                     elevation = 18.dp,
-                    shape = RoundedCornerShape(30.dp),
+                    shape = JellyShapes.Pill,
                     clip = false
                 )
-                .graphicsLayer(
-                    rotationX = if (isOfflineTwoTabMode) 0f else -3f,
-                    transformOrigin = TransformOrigin(0.5f, 1f),
-                    scaleY = 1f,
-                    cameraDistance = 8f * density.density
+                // Dark scrim under the glass fill keeps the translucent
+                // pill readable over bright posters scrolling beneath it
+                // (no backdrop blur; see DesignTokens).
+                .background(
+                    color = JellyTokens.Canvas.copy(alpha = 0.60f),
+                    shape = JellyShapes.Pill
                 )
-                .drawBehind {
-                    if (isOfflineTwoTabMode) {
-                        drawSimpleNavigationBar(
-                            width = size.width,
-                            height = size.height
-                        )
-                    } else {
-                        draw3DCurvedNavigationBar(
-                            width = size.width,
-                            height = size.height
-                        )
-                    }
-                }
-        )
+                .glassSurface(
+                    shape = JellyShapes.Pill,
+                    fill = JellyTokens.GlassFill
+                )
+        ) {
+            val innerPadding = 6.dp
+            val slotWidth = (maxWidth - innerPadding * 2) / destinations.size
 
-        if (isNetworkAvailable) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(bottomBarHeight)
-                    .padding(horizontal = barInnerHorizontalPadding),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(navGroupSpacing),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    sideDestinations.take(2).forEach { destination ->
-                        NavigationItem(
-                            modifier = when (destination.route) {
-                                DashboardDestination.MyMedia.route -> Modifier.offset(x = -innerItemOffset)
-                                else -> Modifier.offset(x = -outerItemOffset)
-                            },
-                            destination = destination,
-                            isSelected = currentRoute == destination.route,
-                            onClick = { onNavigate(destination) }
-                        )
-                    }
-                }
+            val indicatorOffset by animateDpAsState(
+                targetValue = innerPadding +
+                    slotWidth * selectedIndex.coerceAtLeast(0),
+                animationSpec = spring(
+                    dampingRatio = 0.82f,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "nav_indicator_offset"
+            )
+            val indicatorAlpha by animateFloatAsState(
+                targetValue = if (selectedIndex >= 0) 1f else 0f,
+                animationSpec = tween(durationMillis = 180),
+                label = "nav_indicator_alpha"
+            )
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(navGroupSpacing),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    sideDestinations.drop(2).forEach { destination ->
-                        NavigationItem(
-                            modifier = when (destination.route) {
-                                DashboardDestination.Favorites.route -> Modifier.offset(x = innerItemOffset)
-                                else -> Modifier.offset(x = outerItemOffset)
-                            },
-                            destination = destination,
-                            isSelected = currentRoute == destination.route,
-                            onClick = { onNavigate(destination) }
-                        )
-                    }
-                }
-            }
-
+            // Sliding white active pill, behind the tab items.
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .offset(y = (-22).dp),
-                contentAlignment = Alignment.Center
-            ) {
-                FloatingSearchButton(
-                    isSelected = currentRoute == DashboardDestination.Search.route,
-                    onClick = { onNavigate(DashboardDestination.Search) }
-                )
-            }
-        } else {
+                    .align(Alignment.CenterStart)
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .height(54.dp)
+                    .alpha(indicatorAlpha)
+                    .background(
+                        color = Color.White,
+                        shape = JellyShapes.Pill
+                    )
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(bottomBarHeight)
-                    .padding(horizontal = offlineRowHorizontalPadding),
-                horizontalArrangement = Arrangement.Center,
+                    .height(DashboardNavigationBarHeight)
+                    .padding(horizontal = innerPadding),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                sideDestinations.forEachIndexed { index, destination ->
+                destinations.forEach { destination ->
                     NavigationItem(
-                        modifier = Modifier.width(offlineItemSlotWidth),
+                        modifier = Modifier.weight(1f),
                         destination = destination,
                         isSelected = currentRoute == destination.route,
-                        itemWidth = 56.dp,
                         onClick = { onNavigate(destination) }
                     )
-                    if (index < sideDestinations.lastIndex) {
-                        Spacer(modifier = Modifier.width(offlineItemSpacing))
-                    }
                 }
             }
         }
-    }
-}
-
-private fun DrawScope.draw3DCurvedNavigationBar(
-    width: Float,
-    height: Float
-) {
-    val centerWidth = width / 2f
-    val topCornerRadius = 24.dp.toPx()
-    val bottomCornerRadius = 26.dp.toPx()
-
-    // Use dimensions that are proportional to the FAB size for a good fit
-    val fabRadius = 28.dp.toPx()
-    val curveDepth = fabRadius + (fabRadius / 3f)
-    val targetCurveWidth = (fabRadius * 2) + (fabRadius * 1.5f)
-    val sideInset = topCornerRadius + 6.dp.toPx()
-    val targetHalfWidth = targetCurveWidth / 2f
-    fun snapX(value: Float): Float = round(value * 2f) / 2f
-    val notchCenterX = snapX(centerWidth)
-    val availableHalfWidth = min(
-        notchCenterX - sideInset,
-        (width - sideInset) - notchCenterX
-    ).coerceAtLeast(0f)
-    val curveHalfWidth = min(targetHalfWidth, availableHalfWidth)
-    var curveStartX = snapX(notchCenterX - curveHalfWidth)
-    var curveEndX = snapX(notchCenterX + (notchCenterX - curveStartX))
-    val maxRightX = width - sideInset
-    if (curveEndX > maxRightX) {
-        curveEndX = maxRightX
-        curveStartX = snapX(notchCenterX - (curveEndX - notchCenterX))
-    }
-    val adjustedCurveWidth = curveEndX - curveStartX
-
-    // Build left control points first, then reflect for perfect symmetry.
-    val controlPoint1X = snapX(curveStartX + adjustedCurveWidth * 0.12f)
-    val controlPoint2X = snapX(notchCenterX - adjustedCurveWidth * 0.35f)
-    val controlPoint3X = snapX(notchCenterX + (notchCenterX - controlPoint2X))
-    val controlPoint4X = snapX(notchCenterX + (notchCenterX - controlPoint1X))
-
-    val backgroundPath = Path().apply {
-        moveTo(0f, topCornerRadius)
-        quadraticTo(0f, 0f, topCornerRadius, 0f)
-        lineTo(curveStartX, 0f)
-
-        cubicTo(
-            x1 = controlPoint1X, y1 = 0f,
-            x2 = controlPoint2X, y2 = curveDepth,
-            x3 = notchCenterX, y3 = curveDepth
-        )
-
-        cubicTo(
-            x1 = controlPoint3X, y1 = curveDepth,
-            x2 = controlPoint4X, y2 = 0f,
-            x3 = curveEndX, y3 = 0f
-        )
-
-        lineTo(width - topCornerRadius, 0f)
-        quadraticTo(width, 0f, width, topCornerRadius)
-        lineTo(width, height - bottomCornerRadius)
-        quadraticTo(width, height, width - bottomCornerRadius, height)
-        lineTo(bottomCornerRadius, height)
-        quadraticTo(0f, height, 0f, height - bottomCornerRadius)
-        close()
-    }
-
-    // AMOLED Black background with subtle depth
-    drawPath(
-        path = backgroundPath,
-        color = Color.Black
-    )
-
-    drawPath(
-        path = backgroundPath,
-        color = Color.White.copy(alpha = 0.05f),
-        style = Stroke(width = 1.dp.toPx())
-    )
-
-    val notchGlowPath = Path().apply {
-        moveTo(curveStartX, 0f)
-        cubicTo(
-            x1 = controlPoint1X, y1 = 0f,
-            x2 = controlPoint2X, y2 = curveDepth,
-            x3 = notchCenterX, y3 = curveDepth
-        )
-        cubicTo(
-            x1 = controlPoint3X, y1 = curveDepth,
-            x2 = controlPoint4X, y2 = 0f,
-            x3 = curveEndX, y3 = 0f
-        )
-    }
-
-    val glowCenterColor = AppColors.SkyLight
-    val glowBrush = Brush.horizontalGradient(
-        colors = listOf(
-            Color.Transparent,
-            glowCenterColor.copy(alpha = 0.14f),
-            Color.Transparent
-        ),
-        startX = curveStartX,
-        endX = curveEndX
-    )
-    val glowCoreBrush = Brush.horizontalGradient(
-        colors = listOf(
-            Color.Transparent,
-            glowCenterColor.copy(alpha = 0.28f),
-            Color.Transparent
-        ),
-        startX = curveStartX,
-        endX = curveEndX
-    )
-
-    drawPath(
-        path = notchGlowPath,
-        brush = glowBrush,
-        style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
-    )
-    drawPath(
-        path = notchGlowPath,
-        brush = glowCoreBrush,
-        style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round)
-    )
-}
-
-private fun DrawScope.drawSimpleNavigationBar(
-    width: Float,
-    height: Float
-) {
-    val corner = 26.dp.toPx()
-    drawRoundRect(
-        color = Color.Black,
-        size = Size(width, height),
-        cornerRadius = CornerRadius(corner, corner)
-    )
-    drawRoundRect(
-        color = Color.White.copy(alpha = 0.05f),
-        size = Size(width, height),
-        cornerRadius = CornerRadius(corner, corner),
-        style = Stroke(width = 1.dp.toPx())
-    )
-}
-
-@Composable
-private fun FloatingSearchButton(
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val haptic = LocalHapticFeedback.current
-
-    val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.05f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        )
-    )
-
-    val elevation by animateDpAsState(
-        targetValue = if (isSelected) 16.dp else 8.dp,
-        animationSpec = tween(300)
-    )
-
-    val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else Color.White.copy(alpha = 0.95f),
-        animationSpec = tween(300)
-    )
-
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .graphicsLayer(
-                scaleX = scale,
-                scaleY = scale,
-                transformOrigin = TransformOrigin.Center
-            )
-            .shadow(
-                elevation = elevation,
-                shape = CircleShape,
-                clip = false
-            )
-            .background(
-                color = backgroundColor,
-                shape = CircleShape
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = if (isSelected) Icons.Filled.Search else Icons.Outlined.Search,
-            contentDescription = stringResource(Res.string.search),
-            tint = Color.Black,
-            modifier = Modifier.size(24.dp)
-        )
     }
 }
 
@@ -404,29 +187,23 @@ private fun NavigationItem(
     modifier: Modifier = Modifier,
     destination: DashboardDestination,
     isSelected: Boolean,
-    itemWidth: Dp = 44.dp,
     onClick: () -> Unit
 ) {
     val title = stringResource(destination.title)
     val haptic = LocalHapticFeedback.current
-    val iconTint by animateColorAsState(
-        targetValue = if (isSelected) Color.White else Color.White.copy(alpha = 0.76f),
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            JellyTokens.PrimaryButtonText
+        } else {
+            Color.White.copy(alpha = 0.75f)
+        },
         animationSpec = tween(durationMillis = 220),
-        label = "nav_icon_tint"
-    )
-    val labelAlpha by animateFloatAsState(
-        targetValue = if (isSelected) 1f else 0.55f,
-        animationSpec = tween(durationMillis = 220),
-        label = "nav_label_alpha"
-    )
-    val textTint by animateColorAsState(
-        targetValue = if (isSelected) Color.White else Color.White.copy(alpha = 0.76f),
-        animationSpec = tween(durationMillis = 220),
-        label = "nav_text_tint"
+        label = "nav_content_color"
     )
 
-    Column(
+    Box(
         modifier = modifier
+            .fillMaxHeight()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -434,39 +211,41 @@ private fun NavigationItem(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClick()
                 }
-            )
-            .height(64.dp)
-            .padding(horizontal = 8.dp)
-            .width(itemWidth),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = if (isSelected) Color.White.copy(alpha = 0.12f) else Color.Transparent
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
+            Icon(
+                imageVector = if (isSelected) {
+                    destination.selectedIcon
+                } else {
+                    destination.unselectedIcon
+                },
+                contentDescription = title,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+            AnimatedVisibility(
+                visible = isSelected,
+                enter = fadeIn(tween(durationMillis = 180)) +
+                    expandVertically(animationSpec = tween(durationMillis = 220)),
+                exit = fadeOut(tween(durationMillis = 140)) +
+                    shrinkVertically(animationSpec = tween(durationMillis = 180))
             ) {
-                Icon(
-                    imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                    contentDescription = title,
-                    tint = iconTint,
-                    modifier = Modifier.size(24.dp)
+                Text(
+                    text = title,
+                    color = contentColor,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
         }
-
-        Text(
-            text = title,
-            color = textTint,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.alpha(labelAlpha)
-        )
     }
 }
 
