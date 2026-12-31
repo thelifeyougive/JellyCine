@@ -20,6 +20,7 @@ import com.jellycine.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.jellycine.ui.components.common.*
 import com.jellycine.ui.screens.dashboard.PosterSkeleton
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import com.jellycine.ui.screens.dashboard.SectionTitleSkeleton
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.getYearAndGenre
@@ -35,7 +36,7 @@ fun SearchResultsViewSkeleton(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = dashboardBottomClearance()),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         searchPosterSectionSkeleton(titleWidth = 90.dp)
@@ -120,7 +121,7 @@ fun SearchResultsView(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = dashboardBottomClearance()),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         // Movies Section
