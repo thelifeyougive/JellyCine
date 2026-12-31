@@ -141,9 +141,8 @@ fun SuggestionsStoriesView(
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center
         ) {
-            // No suggestion data to build category tiles from here (the
-            // genre tiles live in SearchContainer), so the empty state is
-            // a single vibrant gradient tile in the same language.
+            // No suggestions to show, so the empty state is a single
+            // vibrant gradient tile.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -166,7 +165,9 @@ fun SuggestionsStoriesView(
                     text = stringResource(Res.string.suggestions_empty),
                     color = Color.White,
                     fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

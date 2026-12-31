@@ -3,18 +3,18 @@ package com.jellycine.ui.screens.dashboard.search
 import androidx.compose.foundation.text.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.*
@@ -252,30 +252,6 @@ fun SearchContainer(
             )
         }
 
-        // Empty query: vibrant genre tiles derived from the already-loaded
-        // suggestions (no extra API). Skipped when Seerr discovery tabs
-        // occupy this strip; tapping a tile runs the existing search.
-        if (!isSearchActive && uiState.discoveryTabs.size <= 1) {
-            val genres = remember(uiState.suggestions) {
-                uiState.suggestions
-                    .flatMap { it.genres.orEmpty() }
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .distinct()
-                    .take(8)
-            }
-            if (genres.isNotEmpty()) {
-                SearchGenreTiles(
-                    genres = genres,
-                    onGenreClick = viewModel::updateSearchQuery,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .statusBarsPadding()
-                        .padding(top = 64.dp)
-                )
-            }
-        }
-
         SearchBar(
             query = searchQuery,
             onQueryChange = viewModel::updateSearchQuery,
@@ -288,60 +264,6 @@ fun SearchContainer(
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         )
-    }
-}
-
-private val SearchGenreGradients = listOf(
-    listOf(Color(0xFF7C3AED), Color(0xFF2563EB)),
-    listOf(Color(0xFFDB2777), Color(0xFFF97316)),
-    listOf(Color(0xFF0D9488), Color(0xFF22C55E)),
-    listOf(Color(0xFF4F46E5), Color(0xFF9333EA)),
-    listOf(Color(0xFF0284C7), Color(0xFF06B6D4)),
-    listOf(Color(0xFFBE123C), Color(0xFFEC4899)),
-    listOf(Color(0xFFB45309), Color(0xFFF59E0B)),
-    listOf(Color(0xFF15803D), Color(0xFF84CC16))
-)
-
-@Composable
-private fun SearchGenreTiles(
-    genres: List<String>,
-    onGenreClick: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
-    ) {
-        itemsIndexed(genres) { index, genre ->
-            Box(
-                modifier = Modifier
-                    .width(132.dp)
-                    .height(52.dp)
-                    .background(
-                        brush = Brush.linearGradient(
-                            SearchGenreGradients[index % SearchGenreGradients.size]
-                        ),
-                        shape = JellyShapes.CategoryTile
-                    )
-                    .border(
-                        width = JellyTokens.GlassStrokeWidth,
-                        color = JellyTokens.GlassStroke,
-                        shape = JellyShapes.CategoryTile
-                    )
-                    .clickable { onGenreClick(genre) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                contentAlignment = Alignment.BottomStart
-            ) {
-                Text(
-                    text = genre,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
-            }
-        }
     }
 }
 
@@ -359,7 +281,9 @@ fun SearchTypeChips(
         SearchMediaType.entries.forEach { type ->
             val selected = type in selectedTypes
             Card(
-                modifier = Modifier.clickable { onToggle(type) },
+                modifier = Modifier
+                    .clip(JellyShapes.Pill)
+                    .clickable { onToggle(type) },
                 colors = CardDefaults.cardColors(
                     containerColor = if (selected) {
                         JellyTokens.PrimaryButtonFill
@@ -378,6 +302,8 @@ fun SearchTypeChips(
                     color = if (selected) JellyTokens.PrimaryButtonText else Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
             }
@@ -423,7 +349,14 @@ private fun SearchBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Card(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                // Dark scrim under the glass fill keeps the translucent
+                // pill readable over bright posters (same as the nav bar).
+                .background(
+                    color = JellyTokens.Canvas.copy(alpha = 0.60f),
+                    shape = JellyShapes.Pill
+                ),
             colors = CardDefaults.cardColors(
                 containerColor = JellyTokens.GlassFill
             ),
@@ -472,7 +405,9 @@ private fun SearchBar(
                         Text(
                             text = stringResource(Res.string.search_hint),
                             color = JellyTokens.TextMuted,
-                            fontSize = 16.sp
+                            fontSize = 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -504,7 +439,9 @@ private fun SearchBar(
             Text(
                 text = stringResource(Res.string.cancel),
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

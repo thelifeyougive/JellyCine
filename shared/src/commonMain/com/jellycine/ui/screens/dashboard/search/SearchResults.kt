@@ -131,6 +131,8 @@ fun SearchResultsView(
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
@@ -170,6 +172,8 @@ fun SearchResultsView(
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
@@ -209,6 +213,8 @@ fun SearchResultsView(
                     color = Color.White,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
@@ -236,6 +242,7 @@ private fun SearchResultCard(
     Column(
         modifier = Modifier
             .width(120.dp)
+            .clip(JellyShapes.PosterCard)
             .clickable { onItemClick() }
     ) {
         // Poster
@@ -301,6 +308,7 @@ private fun EpisodeResultCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
             .clickable { onItemClick() }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -369,6 +377,7 @@ private fun SearchSeerrResultCard(
     Column(
         modifier = Modifier
             .width(120.dp)
+            .clip(JellyShapes.PosterCard)
             .clickable { onItemClick() }
     ) {
         Card(
