@@ -36,6 +36,7 @@ import com.jellycine.ui.theme.AppColors
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import org.jetbrains.compose.resources.*
+import com.jellycine.ui.theme.JellyTokens
 
 const val MinTitlesForTabs = 12
 private const val MinTitlesPerGenre = 3
@@ -194,7 +195,7 @@ internal fun LibraryScreen(
 
     if (titles != null && titles.isEmpty()) {
         BackHandler { onBackPressed() }
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        Box(modifier = Modifier.fillMaxSize().background(JellyTokens.Canvas)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 CompactPageHeader(
                     title = title,
@@ -254,10 +255,14 @@ internal fun LibraryScreen(
         return
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        Crossfade(
+    Box(modifier = Modifier.fillMaxSize().background(JellyTokens.Canvas)) {
+        AnimatedContent(
             targetState = if (showAll) LibraryTab.ALL to null else tab to openGenre,
-            animationSpec = tween(220),
+            transitionSpec = {
+                // No crossfade ghost between library tabs.
+                fadeIn(tween(200, easing = FastOutSlowInEasing)) togetherWith
+                    ExitTransition.None
+            },
             label = "library_content"
         ) { (shownTab, shownGenre) ->
             Box(modifier = Modifier.fillMaxSize()) {
@@ -333,6 +338,8 @@ internal fun LibraryScreen(
             }
         }
 
+        StatusBarScrim()
+
         if (!isSmallLibrary && openGenre == null) {
             LibraryBottomBar(
                 selected = tab,
@@ -376,7 +383,7 @@ private fun LibrarySpotlight(
         }
     }
     val carousel = carouselHeight != Preferences.LIBRARY_CAROUSEL_OFF
-    val parallaxOffset by remember(listState) {
+    val parallaxOffsetState = remember(listState) {
         derivedStateOf {
             if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 0f
         }
@@ -390,7 +397,7 @@ private fun LibrarySpotlight(
     val coroutineScope = rememberCoroutineScope()
     val isTablet = isTabletLayout(containerWidthDp())
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier = Modifier.fillMaxSize().background(JellyTokens.Canvas)) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(bottom = 120.dp),
@@ -406,7 +413,7 @@ private fun LibrarySpotlight(
                         isLoading = state.featured == null,
                         selectedCategory = libraryId,
                         carouselHeight = carouselHeight,
-                        verticalParallaxOffsetPx = parallaxOffset,
+                        verticalParallaxOffsetPxProvider = { parallaxOffsetState.value },
                         onItemClick = onItemClick
                     )
                 } else {
@@ -423,11 +430,21 @@ private fun LibrarySpotlight(
                     onNavigateToViewAll = onNavigateToViewAll
                 )
                 if (selectedGenre == null && rows != null && rows.size < MinRowsBeforeNote) {
-                    item { ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp)) }
+                    item(key = "rows_end", contentType = "content_note") {
+                        ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp))
+                    }
                 }
             } else {
-                note?.let { item { ContentNote(it, Modifier.padding(horizontal = 16.dp)) } }
-                items(gridItems.chunked(SpotlightGridColumns)) { line ->
+                note?.let {
+                    item(key = "grid_note", contentType = "content_note") {
+                        ContentNote(it, Modifier.padding(horizontal = 16.dp))
+                    }
+                }
+                itemsIndexed(
+                    gridItems.chunked(SpotlightGridColumns),
+                    key = { index, line -> "$index:" + line.joinToString("|") { it.id.orEmpty() } },
+                    contentType = { _, _ -> "poster_grid_row" }
+                ) { _, line ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -457,7 +474,7 @@ private fun LibrarySpotlight(
                     .offset { IntOffset(0, top) }
                     .fillMaxWidth()
                     .height(ChipRowHeight)
-                    .background(Color.Black)
+                    .background(JellyTokens.Canvas)
                     .scrollable(listState, Orientation.Vertical, reverseDirection = true)
                     .horizontalScroll(chipsScroll)
                     .padding(horizontal = 16.dp)
@@ -538,7 +555,9 @@ private fun LibraryRows(
             onItemClick = onItemClick,
             onNavigateToViewAll = onNavigateToViewAll
         )
-        if (endNote) item { ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp)) }
+        if (endNote) item(key = "rows_end", contentType = "content_note") {
+            ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp))
+        }
     }
 }
 
@@ -561,7 +580,12 @@ private fun LibraryGrid(
         modifier = Modifier.fillMaxSize()
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { header() }
-        items(items, key = { it.id.orEmpty() }) { item ->
+        // Index in key: missing/duplicate ids must not crash.
+        itemsIndexed(
+            items,
+            key = { index, item -> "${item.id.orEmpty()}_$index" },
+            contentType = { _, _ -> "poster_card" }
+        ) { _, item ->
             PosterCard(
                 item = item,
                 isTablet = isTablet,
@@ -594,6 +618,7 @@ private fun LibraryGenres(
         itemsIndexed(
             items = genres,
             key = { _, entry -> entry.first },
+            contentType = { _, _ -> "genre_card" },
             span = { index, _ -> GridItemSpan(if (index == 0) maxLineSpan else 1) }
         ) { index, (name, items) ->
             LibraryGenreCard(

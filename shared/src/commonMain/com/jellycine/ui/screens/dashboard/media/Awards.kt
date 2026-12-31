@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import com.jellycine.data.model.*
 import com.jellycine.data.repository.AwardsRepository
 import com.jellycine.resources.Res
@@ -207,7 +208,7 @@ private fun AwardRailColumn(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 120.dp)
+        contentPadding = PaddingValues(top = 6.dp, bottom = dashboardBottomClearance())
     ) {
         leading()
         items(items = rows, key = { it.key }) { row ->

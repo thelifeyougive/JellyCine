@@ -36,6 +36,7 @@ import com.jellycine.util.image.WarmImageUrl
 import com.jellycine.data.repository.*
 import kotlinx.coroutines.*
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyTokens
 
 class SortSheetState {
     var sheetOpen by mutableStateOf(false)
@@ -478,6 +479,9 @@ fun ViewAllScreen(
             }
         }
 
+        // Posters must not slide under the status icons.
+        StatusBarScrim()
+
         BackButton(
             onClick = onBackPressed,
             modifier = Modifier.align(Alignment.TopStart)
@@ -612,27 +616,41 @@ internal fun PosterCard(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        WarmImageUrl(imageUrl = imageUrl, allowRgb565 = true)
+        WarmImageUrl(imageUrl = imageUrl, allowRgb565 = true, width = 300, height = 450)
 
+        // No shadow elevation: an 8dp shadow under every grid
+        // poster is pure overdraw while scrolling. Glass stroke
+        // gives the same edge definition.
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2f / 3f),
+                .aspectRatio(2f / 3f)
+                .border(
+                    JellyTokens.GlassStrokeWidth,
+                    JellyTokens.GlassStroke,
+                    RoundedCornerShape(if (isTablet) 18.dp else 16.dp)
+                ),
             shape = RoundedCornerShape(if (isTablet) 18.dp else 16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.Transparent
+                containerColor = JellyTokens.ElevatedSurface
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             onClick = onClick
         ) {
             Box(
                 modifier = Modifier.fillMaxSize()
             ) {
                 AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(imageUrl)
-                        .crossfade(true)
-                        .build(),
+                    model = remember(context, imageUrl) {
+                        ImageRequest.Builder(context)
+                            .data(imageUrl)
+                            .size(300, 450)
+                            .memoryCachePolicy(CachePolicy.ENABLED)
+                            .diskCachePolicy(CachePolicy.ENABLED)
+                            .networkCachePolicy(CachePolicy.ENABLED)
+                            .crossfade(false)
+                            .build()
+                    },
                     contentDescription = displayName,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop

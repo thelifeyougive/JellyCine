@@ -23,6 +23,7 @@ import com.jellycine.data.repository.*
 import com.jellycine.recommendations.loadWatchedFeed
 import com.jellycine.resources.*
 import com.jellycine.ui.components.common.*
+import com.jellycine.ui.screens.dashboard.dashboardBottomClearance
 import com.jellycine.ui.screens.dashboard.home.LibraryItemCard
 import kotlinx.coroutines.*
 import org.jetbrains.compose.resources.stringResource
@@ -285,7 +286,7 @@ fun Discover(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 110.dp)
+                                contentPadding = PaddingValues(bottom = dashboardBottomClearance())
                             ) {
                                 item(key = "discover_header") {
                                     DiscoverHeader(headerTitle, mediaRepository, authRepository, onProfileClick)
