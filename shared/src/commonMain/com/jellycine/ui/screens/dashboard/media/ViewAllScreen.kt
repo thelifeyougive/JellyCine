@@ -60,16 +60,20 @@ fun ViewAllScreen(
     hideWatched: Boolean = false,
     sortSheetState: SortSheetState? = null,
     note: String? = null,
+    instanceKey: String = "",
     libraryLayout: String = Preferences.LIBRARY_LAYOUT_TABS,
     carouselHeight: String = Preferences.FEATURE_CAROUSEL_HEIGHT_LARGE,
     onNavigateToViewAll: (String, String?, String) -> Unit = { _, _, _ -> }
 ) {
-    if (parentId?.startsWith(LIBRARY_VIEW_ALL_PREFIX) == true) {
+    // Genre browse from search passes a blank parent (whole library);
+    // normalize so no empty ParentId reaches the server query.
+    val normalizedParentId = parentId?.takeIf { it.isNotBlank() }
+    if (normalizedParentId?.startsWith(LIBRARY_VIEW_ALL_PREFIX) == true) {
         LibraryScreen(
             mediaRepository = mediaRepository,
             authRepository = authRepository,
             contentType = contentType,
-            libraryId = parentId.removePrefix(LIBRARY_VIEW_ALL_PREFIX),
+            libraryId = normalizedParentId.removePrefix(LIBRARY_VIEW_ALL_PREFIX),
             title = title,
             initialGenre = initialGenre,
             disablePosterEnhancers = disablePosterEnhancers,
@@ -83,8 +87,17 @@ fun ViewAllScreen(
         return
     }
     val viewModel = viewModel(
-        key = "view_all:$contentType:${parentId.orEmpty()}:${genreId.orEmpty()}"
-    ) { ViewAllViewModel(mediaRepository, authRepository, awardsRepository, seerr, contentType, parentId, genreId) }
+        // initialGenre + instanceKey in the key: a different genre, or
+        // re-entering the same genre after backing out, gets a fresh
+        // ViewModel seeded with that genre instead of retained filters.
+        key = "view_all:$contentType:${normalizedParentId.orEmpty()}:${genreId.orEmpty()}" +
+            ":${initialGenre.orEmpty()}:$instanceKey"
+    ) {
+        ViewAllViewModel(
+            mediaRepository, authRepository, awardsRepository, seerr,
+            contentType, normalizedParentId, genreId, initialGenre
+        )
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val items by viewModel.items.collectAsStateWithLifecycle()
     val displayItems by viewModel.displayItems.collectAsStateWithLifecycle()
@@ -140,7 +153,7 @@ fun ViewAllScreen(
             uiState.selectedGenres.toList().sorted().joinToString("|")
         ).joinToString("::")
     }
-    var lastAppliedFilterSignature by rememberSaveable(contentType, parentId, genreId) {
+    var lastAppliedFilterSignature by rememberSaveable(contentType, parentId, genreId, initialGenre, instanceKey) {
         mutableStateOf(filterSignature)
     }
     val headerTotalCount = uiState.totalItems

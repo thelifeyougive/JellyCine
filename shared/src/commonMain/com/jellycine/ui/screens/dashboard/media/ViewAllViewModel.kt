@@ -14,10 +14,19 @@ class ViewAllViewModel(
     private val seerr: SeerrRepository?,
     private val contentType: ContentType,
     private val parentId: String? = null,
-    private val genreId: String? = null
+    private val genreId: String? = null,
+    initialGenre: String? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ViewAllUiState())
+    // Seeded before init{} runs the first load, so the very first server
+    // query already carries the genre filter (no unfiltered flash, no
+    // double load). Toggling it off afterwards works like any filter.
+    private val _uiState = MutableStateFlow(
+        ViewAllUiState(
+            selectedGenres = initialGenre?.trim()?.takeIf { it.isNotEmpty() }
+                ?.let { setOf(it) } ?: emptySet()
+        )
+    )
     val uiState: StateFlow<ViewAllUiState> = _uiState.asStateFlow()
 
     private val _items = MutableStateFlow<List<BaseItemDto>>(emptyList())
@@ -31,7 +40,10 @@ class ViewAllViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val availableGenres: StateFlow<List<String>> = combine(_serverGenres, uiState.map { it.selectedGenres }) { genres, selected ->
-        (genres + selected).distinct().sorted()
+        // Selected first so a seeded genre whose casing differs from the
+        // server list does not appear twice (selecting both casings
+        // would exact-match nothing).
+        (selected + genres).distinctBy { it.lowercase() }.sorted()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Logo for the Seerr studio or network being shown, if it is one of the bundled catalog entries. */
