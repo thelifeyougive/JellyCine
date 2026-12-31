@@ -45,6 +45,7 @@ import coil3.request.*
 import com.jellycine.playback.UserDataRefreshSignals
 import com.jellycine.ui.screens.dashboard.*
 import com.jellycine.ui.screens.dashboard.home.*
+import com.jellycine.ui.theme.JellyTokens
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -566,13 +567,14 @@ fun Dashboard(
         }
 
         if (isNetworkAvailable) {
+          Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = lazyColumnState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
+                    .background(JellyTokens.Canvas),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                contentPadding = PaddingValues(bottom = 140.dp)
             ) {
                 if (featureCarouselEnabled) {
                     item(key = "feature_tab") {
@@ -641,13 +643,10 @@ fun Dashboard(
 
                 if (ShowMyMediaSection) {
                     item(key = "my_media_section") {
-                        Box(modifier = Modifier.padding(start = TvNavInset)) {
-                            HomeMyMediaSection(
+                        Box {
+                            TvCategoryTilesRow(
                                 libraries = MyMediaLibraries,
                                 isLoading = homeMyMediaLibrariesQuery.isLoading && MyMediaLibraries.isEmpty(),
-                                error = if (homeMyMediaLibrariesQuery.isError) homeMyMediaLibrariesQuery.error else null,
-                                mediaRepository = mediaRepository,
-                                disablePosterEnhancers = disablePosterEnhancers,
                                 initialFocusRequester = if (ShowMyMediaSection) contentEntryFocusRequester else null,
                                 returnFocusRequester = if (ShowMyMediaSection) heroActionEntryFocusRequester else null,
                                 onReturnTargetChanged = onHomeReturnTargetChanged,
@@ -711,6 +710,19 @@ fun Dashboard(
                                 )
                             }
                         }
+                    }
+                }
+
+                if (selectedCategory == HomeCategory.HOME && FeaturedItems.isNotEmpty()) {
+                    item(key = "top_charts_section") {
+                        TvTopChartsRow(
+                            items = FeaturedItems
+                                .sortedByDescending { it.communityRating ?: 0f }
+                                .take(10),
+                            mediaRepository = mediaRepository,
+                            disablePosterEnhancers = disablePosterEnhancers,
+                            onItemClick = onNavigateToDetail
+                        )
                     }
                 }
 
@@ -856,6 +868,23 @@ fun Dashboard(
                     onRowTap = smartRowLoader::recordTap
                 )
             }
+
+            // Floating resume pill: first Continue Watching item, shown
+            // only on Home. No background playback exists outside the
+            // player, so this is an honest Continue affordance.
+            val resumeItem = ContinueWatchingItems.firstOrNull()
+            if (selectedCategory == HomeCategory.HOME && resumeItem != null) {
+                TvResumePill(
+                    item = resumeItem,
+                    mediaRepository = mediaRepository,
+                    onResume = { resumeItem.id?.let(onNavigateToPlayer) },
+                    onOpenDetail = { onNavigateToDetail(resumeItem) },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 20.dp, start = 32.dp, end = 32.dp)
+                )
+            }
+          }
         }
     }
 
@@ -1191,7 +1220,7 @@ private fun BurstLibrarySection(
 
         LazyRow(
             state = libraryRowState,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(horizontal = 16.dp),
             flingBehavior = libraryFlingBehavior,
             modifier = Modifier.fillMaxWidth()
@@ -1251,7 +1280,7 @@ internal fun ViewAllCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .width(112.dp)
             .height(166.dp)
             .onFocusChanged { state -> isFocused = state.isFocused },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isFocused) Color.White else Color.White.copy(alpha = 0.1f),
             contentColor = if (isFocused) Color.Black else Color.White
@@ -1320,7 +1349,7 @@ internal fun LibraryItemCard(
 
     val expandProgress by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = tween(240, easing = FastOutSlowInEasing),
+        animationSpec = tween(JellyTokens.FocusAnimationMillis, easing = FastOutSlowInEasing),
         label = "expand_progress"
     )
     val animatedSize = Modifier.layout { measurable, constraints ->
@@ -1363,10 +1392,15 @@ internal fun LibraryItemCard(
             modifier = cardModifier
                 .then(animatedSize)
                 .onFocusChanged { state -> isFocused = state.isFocused },
-            shape = RoundedCornerShape(12.dp),
+            shape = if (landscapeLayout) RoundedCornerShape(18.dp) else RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = if (isFocused && !expandable) BorderStroke(3.dp, Color.White) else null,
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = if (isFocused) JellyTokens.FocusElevation else 0.dp
+            ),
+            border = if (isFocused) BorderStroke(
+                JellyTokens.FocusStrokeWidth,
+                JellyTokens.FocusStroke
+            ) else null,
             onClick = onClick
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -1384,7 +1418,7 @@ internal fun LibraryItemCard(
                     contentDescription = item.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    cornerRadius = 12,
+                    cornerRadius = if (landscapeLayout) 18 else 16,
                     crossfadeMillis = 0,
                     mediaRepository = mediaRepository,
                     imageMetadata = item,
@@ -1410,7 +1444,7 @@ internal fun LibraryItemCard(
                             contentDescription = item.name,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
-                            cornerRadius = 12,
+                            cornerRadius = if (landscapeLayout) 18 else 16,
                             crossfadeMillis = 0,
                             mediaRepository = mediaRepository,
                             imageMetadata = item,
@@ -1501,14 +1535,20 @@ internal fun LibraryItemCard(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                val metadataText = if (useWatchedEpisodeImage) item.episodeDisplaySubtitle() else buildMetadataText(item)
+                val metadataText = if (expanded && !item.overview.isNullOrBlank()) {
+                    item.overview.orEmpty()
+                } else if (useWatchedEpisodeImage) {
+                    item.episodeDisplaySubtitle()
+                } else {
+                    buildMetadataText(item)
+                }
                 if (metadataText.isNotEmpty()) {
                     Text(
                         text = metadataText,
                         color = Color.White.copy(alpha = 0.7f),
                         fontSize = metadataFontSize,
                         lineHeight = metadataLineHeight,
-                        maxLines = 1,
+                        maxLines = if (expanded) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()

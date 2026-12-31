@@ -37,6 +37,9 @@ import com.jellycine.player.core.InlineTrailerPlayer
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import com.jellycine.ui.theme.AppColors
+import com.jellycine.ui.theme.JellyShapes
+import com.jellycine.ui.theme.JellyTokens
+import com.jellycine.ui.theme.glassSurface
 
 private data class FeatureCardImages(
     val lowBackdropUrl: String?,
@@ -332,6 +335,7 @@ fun FeatureTab(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = TvNavInset)
                 .height(heroHeight)
         ) {
             when {
@@ -421,7 +425,7 @@ fun FeatureTab(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = TvNavInset + 16.dp, top = 12.dp)
+                    .padding(start = 16.dp, top = 84.dp)
             )
         }
 
@@ -461,9 +465,9 @@ private fun CategoryBubbleTabs(
             var isFocused by remember(category) { mutableStateOf(false) }
             val textColor by animateColorAsState(
                 targetValue = when {
-                    isFocused -> Color.White
+                    isFocused -> JellyTokens.PrimaryButtonText
                     isSelected -> Color.White
-                    else -> Color.White.copy(alpha = 0.60f)
+                    else -> Color.White.copy(alpha = 0.75f)
                 },
                 label = "category_tab_text"
             )
@@ -478,9 +482,21 @@ private fun CategoryBubbleTabs(
                     )
                     .clip(RoundedCornerShape(999.dp))
                     .background(
-                        if (isFocused) Color.White.copy(alpha = 0.15f) else Color.Transparent
+                        when {
+                            isFocused -> Color.White
+                            isSelected -> JellyTokens.GlassFillStrong
+                            else -> JellyTokens.GlassFillSoft
+                        }
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = JellyTokens.GlassStroke,
+                        shape = RoundedCornerShape(999.dp)
                     )
                     .focusProperties {
+                        if (sidebarFocusRequester != null) {
+                            up = sidebarFocusRequester
+                        }
                         if (index == 0 && sidebarFocusRequester != null) {
                             left = sidebarFocusRequester
                         }
@@ -581,7 +597,7 @@ private fun FeatureHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .height(heroHeight),
-        shape = RoundedCornerShape(0.dp),
+        shape = JellyShapes.Hero,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -623,7 +639,7 @@ private fun FeatureHeroCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black)
+                        .background(JellyTokens.Canvas)
                 )
             }
 
@@ -686,9 +702,9 @@ private fun FeatureHeroCard(
                     .background(
                         Brush.horizontalGradient(
                             colorStops = arrayOf(
-                                0.0f to Color.Black.copy(alpha = 0.80f),
-                                0.18f to Color.Black.copy(alpha = 0.60f),
-                                0.35f to Color.Black.copy(alpha = 0.30f),
+                                0.0f to JellyTokens.Canvas.copy(alpha = 0.85f),
+                                0.18f to JellyTokens.Canvas.copy(alpha = 0.62f),
+                                0.35f to JellyTokens.Canvas.copy(alpha = 0.30f),
                                 0.50f to Color.Transparent
                             )
                         )
@@ -701,10 +717,10 @@ private fun FeatureHeroCard(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
                                 0.0f to Color.Transparent,
-                                0.55f to Color.Black.copy(alpha = 0.20f),
-                                0.75f to Color.Black.copy(alpha = 0.55f),
-                                0.90f to Color.Black.copy(alpha = 0.85f),
-                                1.0f to Color.Black
+                                0.55f to JellyTokens.Canvas.copy(alpha = 0.20f),
+                                0.75f to JellyTokens.Canvas.copy(alpha = 0.55f),
+                                0.90f to JellyTokens.Canvas.copy(alpha = 0.88f),
+                                1.0f to JellyTokens.Canvas
                             )
                         )
                     )
@@ -715,10 +731,23 @@ private fun FeatureHeroCard(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth(0.42f)
                     .widthIn(max = 460.dp)
-                    .padding(start = TvNavInset + 16.dp, end = 20.dp, bottom = 24.dp),
+                    .padding(start = 32.dp, end = 20.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.Start
             ) {
+                Box(
+                    modifier = Modifier
+                        .glassSurface(shape = JellyShapes.Pill, fill = JellyTokens.GlassFillStrong)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = if (item.type == "Series") "SERIES" else "MOVIE",
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                }
                 if (!logoUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
@@ -745,10 +774,10 @@ private fun FeatureHeroCard(
                     Text(
                         text = itemName,
                         color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         maxLines = 2,
-                        lineHeight = 24.sp,
+                        lineHeight = 40.sp,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth(0.85f)
                     )
@@ -816,12 +845,12 @@ private fun FeatureHeroCard(
                     if (!firstGenre.isNullOrBlank()) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color.White.copy(alpha = 0.14f))
+                                .clip(JellyShapes.Pill)
+                                .background(JellyTokens.GlassFillStrong)
                                 .border(
                                     width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.20f),
-                                    shape = RoundedCornerShape(4.dp)
+                                    color = JellyTokens.GlassStroke,
+                                    shape = JellyShapes.Pill
                                 )
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -868,7 +897,7 @@ private fun FeatureHeroCard(
                             color = Color.White.copy(alpha = 0.75f),
                             fontSize = 11.sp,
                             lineHeight = 16.sp,
-                            maxLines = 3,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth(0.90f)
                         )
@@ -914,6 +943,7 @@ private fun FeatureHeroCard(
 
                     FeatureHeroCircleButton(
                         icon = Icons.Rounded.Info,
+                        label = stringResource(R.string.dashboard_more_info),
                         contentDescription = stringResource(R.string.dashboard_more_info),
                         onFocusChanged = { isFocused ->
                             if (isFocused) onHeroZoneFocused?.invoke()
@@ -928,6 +958,47 @@ private fun FeatureHeroCard(
                             },
                         onClick = onClick
                     )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 28.dp, bottom = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val rating = item.communityRating
+                if (rating != null && rating > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .glassSurface(shape = JellyShapes.Pill)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "★ " + String.format("%.1f", rating),
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                val genre = item.genres.orEmpty().firstOrNull()
+                if (!genre.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .glassSurface(shape = JellyShapes.Pill)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = genre,
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }
@@ -963,28 +1034,20 @@ private fun FeatureHeroPlayButton(
             }
             .clickable(onClick = onClick)
             .focusable()
-            .padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(Color.Black),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(16.dp)
-            )
-        }
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            tint = JellyTokens.PrimaryButtonText,
+            modifier = Modifier.size(20.dp)
+        )
         Text(
             text = text,
-            color = Color.Black,
-            fontSize = 12.sp,
+            color = JellyTokens.PrimaryButtonText,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -995,6 +1058,7 @@ private fun FeatureHeroPlayButton(
 @Composable
 private fun FeatureHeroCircleButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String? = null,
     contentDescription: String,
     onFocusChanged: ((Boolean) -> Unit)? = null,
     onRightPressed: (() -> Unit)? = null,
@@ -1007,19 +1071,19 @@ private fun FeatureHeroCircleButton(
         label = "circle_btn_scale"
     )
 
-    Box(
+    Row(
         modifier = modifier
-            .size(34.dp)
+            .height(40.dp)
             .graphicsLayer(scaleX = scale, scaleY = scale)
-            .clip(CircleShape)
+            .clip(JellyShapes.Pill)
             .background(
-                if (isFocused) Color.White.copy(alpha = 0.28f)
-                else Color.White.copy(alpha = 0.12f)
+                if (isFocused) Color.White
+                else JellyTokens.SecondaryButtonFill
             )
             .border(
                 width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) Color.White else Color.White.copy(alpha = 0.30f),
-                shape = CircleShape
+                color = if (isFocused) JellyTokens.FocusStroke else JellyTokens.GlassStroke,
+                shape = JellyShapes.Pill
             )
             .onFocusChanged { state ->
                 isFocused = state.isFocused
@@ -1037,15 +1101,26 @@ private fun FeatureHeroCircleButton(
                 }
             }
             .clickable(onClick = onClick)
-            .focusable(),
-        contentAlignment = Alignment.Center
+            .focusable()
+            .padding(horizontal = if (label != null) 16.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = Color.White,
+            tint = if (isFocused) JellyTokens.PrimaryButtonText else Color.White,
             modifier = Modifier.size(18.dp)
         )
+        if (label != null) {
+            Text(
+                text = label,
+                color = if (isFocused) JellyTokens.PrimaryButtonText else Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -1055,7 +1130,7 @@ private fun FeatureHeroSkeleton(heroHeight: Dp) {
         modifier = Modifier
             .fillMaxWidth()
             .height(heroHeight),
-        shape = RoundedCornerShape(0.dp),
+        shape = JellyShapes.Hero,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
         Box(
@@ -1072,7 +1147,7 @@ private fun FeatureHeroError(error: String, heroHeight: Dp) {
         modifier = Modifier
             .fillMaxWidth()
             .height(heroHeight),
-        shape = RoundedCornerShape(0.dp),
+        shape = JellyShapes.Hero,
         colors = CardDefaults.cardColors(containerColor = AppColors.Surface)
     ) {
         Box(
