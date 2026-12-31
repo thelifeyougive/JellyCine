@@ -133,9 +133,9 @@ fun Favorites(
                             Button(
                                 onClick = { refreshKey++ },
                                 modifier = Modifier.padding(top = 20.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
                             ) {
-                                Text(text = stringResource(R.string.try_again), color = Color.White)
+                                Text(text = stringResource(R.string.try_again), color = Color.Black)
                             }
                         }
                     }
