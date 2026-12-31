@@ -742,7 +742,7 @@ private fun LibraryBottomBar(
                 Surface(
                     onClick = { sortSheetState.sheetOpen = true },
                     shape = CircleShape,
-                    color = Color.Black,
+                    color = if (sortSheetState.hasActiveFilters) Color.White else Color.Black,
                     border = border,
                     shadowElevation = 10.dp,
                     modifier = Modifier.size(SortSize)
@@ -751,7 +751,7 @@ private fun LibraryBottomBar(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Sort,
                             contentDescription = stringResource(Res.string.view_all_sort),
-                            tint = if (sortSheetState.hasActiveFilters) AppColors.Accent else Color.White,
+                            tint = if (sortSheetState.hasActiveFilters) Color.Black else Color.White,
                             modifier = Modifier.size(22.dp)
                         )
                     }

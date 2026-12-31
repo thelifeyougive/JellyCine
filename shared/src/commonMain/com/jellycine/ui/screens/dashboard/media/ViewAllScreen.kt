@@ -314,13 +314,14 @@ fun ViewAllScreen(
                                     onClick = { viewModel.loadItems(refresh = true) },
                                     modifier = Modifier.padding(top = 24.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = AppColors.Accent
+                                        containerColor = Color.White,
+                                        contentColor = Color.Black
                                     ),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Text(
                                         stringResource(Res.string.try_again),
-                                        color = Color.White,
+                                        color = Color.Black,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
@@ -860,14 +861,14 @@ private fun SortBottomSheet(
             ) {
                 Surface(
                     modifier = Modifier.size(44.dp),
-                    color = AppColors.Accent.copy(alpha = 0.15f),
+                    color = AppColors.CardSurface,
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Sort,
                             contentDescription = null,
-                            tint = AppColors.Accent,
+                            tint = Color.White,
                             modifier = Modifier.size(22.dp)
                         )
                     }
