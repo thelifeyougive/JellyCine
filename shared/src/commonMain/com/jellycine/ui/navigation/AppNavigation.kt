@@ -111,7 +111,10 @@ private data class ViewAllRoute(
     val contentType: ContentType,
     val parentId: String?,
     val title: String,
-    val genre: String? = null
+    val genre: String? = null,
+    // Unique per push so re-entering (e.g. the same genre tile after
+    // backing out) gets a fresh ViewModel instead of retained filters.
+    val instanceId: Int = 0
 )
 
 private enum class SettingsPage { ABOUT, INTERFACE, HOME_LAYOUT, LIBRARY_LAYOUT, CACHE, CONNECTIONS, PLAYER, SUBTITLES, SCREEN_TIME, CLIPS }
@@ -137,11 +140,15 @@ private fun Dashboard(
         }
     }
     var viewAllStack by remember { mutableStateOf<List<ViewAllRoute>>(emptyList()) }
+    var nextViewAllInstance by remember { mutableIntStateOf(0) }
     val openViewAll: (ContentType, String?, String) -> Unit = { contentType, parentId, title ->
         viewAllStack = viewAllStack + ViewAllRoute(contentType, parentId, title)
     }
     val openGenre: (String, String, String, String) -> Unit = { type, parentId, title, genre ->
-        viewAllStack = viewAllStack + ViewAllRoute(ContentType.valueOf(type), parentId, title, genre)
+        viewAllStack = viewAllStack + ViewAllRoute(
+            ContentType.valueOf(type), parentId, title, genre,
+            instanceId = ++nextViewAllInstance
+        )
     }
     var settingsPage by remember { mutableStateOf<SettingsPage?>(null) }
     var screenTimePeriod by remember { mutableStateOf(ScreenTimePeriod.WEEK) }
@@ -200,7 +207,10 @@ private fun Dashboard(
                     disablePosterEnhancers = disablePosterEnhancers,
                     seerr = seerrRepository?.let(::SeerSearch),
                     onNavigateToDetail = openDetail,
-                    onCancel = { navigateTo(DashboardDestination.Home) }
+                    onCancel = { navigateTo(DashboardDestination.Home) },
+                    // Whole-library genre browse (blank parent is
+                    // normalized to no ParentId inside ViewAll).
+                    onGenreClick = { genre -> openGenre("ALL", "", genre, genre) }
                 )
             } else if (route == DashboardDestination.Settings.route && settingsViewModel != null) {
                 Settings(
@@ -243,6 +253,7 @@ private fun Dashboard(
                         parentId = viewAllRoute.parentId,
                         title = viewAllRoute.title,
                         initialGenre = viewAllRoute.genre,
+                        instanceKey = viewAllRoute.instanceId.toString(),
                         onBackPressed = { viewAllStack = viewAllStack.dropLast(1) },
                         onItemClick = openDetail,
                         hideWatched = preferences?.isHideWatchedEnabled() == true,
