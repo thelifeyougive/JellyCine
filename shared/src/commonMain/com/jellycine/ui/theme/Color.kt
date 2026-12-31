@@ -65,6 +65,15 @@ val md_theme_dark_shadow = Color.Black
 val md_theme_dark_surfaceTint = Color.Transparent
 val md_theme_dark_outlineVariant = Color.White.copy(alpha = 0.16f)
 val md_theme_dark_scrim = Color(0xFF050507)
+// M3 surface containers from the canvas/elevated/raised tokens, so
+// dialogs/menus/sheets are neutral glass tones, not default purple-grey.
+val md_theme_dark_surfaceDim = Color(0xFF050507)
+val md_theme_dark_surfaceBright = Color(0xFF26262E)
+val md_theme_dark_surfaceContainerLowest = Color(0xFF050507)
+val md_theme_dark_surfaceContainerLow = Color(0xFF121216)
+val md_theme_dark_surfaceContainer = Color(0xFF1C1C22)
+val md_theme_dark_surfaceContainerHigh = Color(0xFF1C1C22)
+val md_theme_dark_surfaceContainerHighest = Color(0xFF26262E)
 
 val JellyBlue = Color(0xFFE50914)
 val JellyRed = Color(0xFFE50914)

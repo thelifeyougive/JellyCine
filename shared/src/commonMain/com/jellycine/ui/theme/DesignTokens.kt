@@ -28,6 +28,9 @@ object JellyTokens {
     val GlassFillStrong = Color.White.copy(alpha = 0.14f)
     val GlassStroke = Color.White.copy(alpha = 0.16f)
     val GlassStrokeWidth = 1.dp
+    // Dark underlay beneath floating glass over bright posters
+    // (same 60% canvas scrim as the phone bottom nav).
+    val GlassScrim = Color(0xFF050507).copy(alpha = 0.60f)
 
     // Buttons
     val PrimaryButtonFill = Color.White
