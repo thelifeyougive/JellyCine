@@ -42,4 +42,8 @@ interface PlayerPlatform {
      * orientation the host had before the player opened.
      */
     fun setPortraitOrientation(portrait: Boolean) = Unit
+
+    /** True while the user has pinned portrait via [setPortraitOrientation]. */
+    val isPortraitPinned: Boolean
+        get() = false
 }
