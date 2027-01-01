@@ -1256,7 +1256,7 @@ private fun FeatureHeroError(
                 style = MaterialTheme.typography.bodyMedium,
                 color = JellyTokens.TextSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp)
+                modifier = Modifier.padding(horizontal = 20.dp)
             )
         }
     }

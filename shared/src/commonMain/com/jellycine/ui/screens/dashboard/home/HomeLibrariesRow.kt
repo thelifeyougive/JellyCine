@@ -47,13 +47,13 @@ fun HomeLibrariesRow(
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp)
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 12.dp)
         )
 
         when {
             isLoading -> Unit
             hasError && libraries.isEmpty() -> Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
             ) {
                 Text(
                     text = stringResource(Res.string.dashboard_failed_load_my_media),

@@ -16,7 +16,7 @@ object ScrollOptimization {
         return ScrollableDefaults.flingBehavior()
     }
 
-    val optimizedContentPadding = PaddingValues(horizontal = 16.dp)
+    val optimizedContentPadding = PaddingValues(horizontal = 20.dp)
 
     val optimizedSpacing = 12.dp
 

@@ -119,7 +119,7 @@ fun BurstLibrarySection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -175,7 +175,7 @@ fun BurstLibrarySection(
         LazyRow(
             state = libraryRowState,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
             flingBehavior = libraryFlingBehavior,
             modifier = Modifier.fillMaxWidth()
         ) {

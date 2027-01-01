@@ -44,12 +44,12 @@ fun SeerrCatalogSection(
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp)
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 12.dp)
         )
         LazyRow(
             modifier = focusStyle.row(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 18.dp)
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 18.dp)
         ) {
             itemsIndexed(items, key = { index, item -> "${item.id}_$index" }, contentType = { _, _ -> "seerr_catalog_tile" }) { _, item ->
                 val shape = RoundedCornerShape(20.dp)

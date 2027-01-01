@@ -141,7 +141,7 @@ fun HomeScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -280,7 +280,7 @@ fun HomeScreen(
             val rowCount = state.smartRows?.size
             if (!homeEmpty && !state.isLoading && rowCount != null && rowCount < MinSmartRowsBeforeNote) {
                 item(key = "rows_end") {
-                    ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 16.dp))
+                    ContentNote(stringResource(Res.string.library_rows_end), Modifier.padding(horizontal = 20.dp))
                 }
             }
         }
