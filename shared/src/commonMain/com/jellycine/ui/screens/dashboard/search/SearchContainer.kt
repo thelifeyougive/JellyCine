@@ -337,14 +337,14 @@ private fun SearchGenreTiles(
     var lastClickMs by remember { mutableLongStateOf(0L) }
     LazyRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
         itemsIndexed(genres, key = { _, genre -> genre }) { index, genre ->
             Box(
                 modifier = Modifier
-                    .width(132.dp)
-                    .height(64.dp)
+                    .width(140.dp)
+                    .height(72.dp)
                     .clip(JellyShapes.CategoryTile)
                     .background(
                         brush = Brush.linearGradient(
@@ -464,6 +464,7 @@ private fun SearchBar(
         Card(
             modifier = Modifier
                 .weight(1f)
+                .height(52.dp)
                 // Dark scrim under the glass fill keeps the translucent
                 // pill readable over bright posters (same as the nav bar).
                 .background(
@@ -478,13 +479,13 @@ private fun SearchBar(
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     // The 48dp clear target below replaces most of the
                     // vertical padding so the bar height does not grow
                     // when the clear button appears.
                     .padding(
                         horizontal = 18.dp,
-                        vertical = if (query.isEmpty()) 14.dp else 2.dp
+                        vertical = if (query.isEmpty()) 0.dp else 2.dp
                     ),
                 verticalAlignment = Alignment.CenterVertically
             ) {

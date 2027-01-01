@@ -36,7 +36,7 @@ import com.jellycine.util.image.imageTagFor
 import kotlinx.coroutines.launch
 
 const val SuggestionBackdropWidth = 1280
-val SuggestionCardMaxWidth = 184.dp
+val SuggestionCardMaxWidth = 160.dp
 private const val CoverflowSpread = 5.3f
 val SuggestionCardScales = floatArrayOf(1f, 0.88f, 0.76f, 0.64f)
 private val SuggestionCardShades = floatArrayOf(0f, 0.28f, 0.5f, 0.5f)
