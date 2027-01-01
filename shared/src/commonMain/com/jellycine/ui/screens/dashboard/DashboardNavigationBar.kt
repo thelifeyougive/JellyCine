@@ -67,7 +67,7 @@ import com.jellycine.ui.theme.glassSurface
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-val DashboardNavigationBarHeight = 64.dp
+val DashboardNavigationBarHeight = 60.dp
 
 /**
  * Bottom content clearance for tab screens: floating pill height +
@@ -127,7 +127,7 @@ fun DashboardNavigationBar(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
             .padding(top = 8.dp, bottom = 16.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -188,7 +188,7 @@ fun DashboardNavigationBar(
                     .align(Alignment.CenterStart)
                     .offset(x = (indicatorOffset + 2.dp) * indicatorSign)
                     .width((slotWidth - 4.dp).coerceAtLeast(0.dp))
-                    .height(44.dp)
+                    .height(42.dp)
                     .alpha(indicatorAlpha)
                     .background(
                         color = Color.White,
@@ -268,7 +268,7 @@ private fun NavigationItem(
                 },
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(22.dp)
             )
             AnimatedVisibility(
                 visible = isSelected,
