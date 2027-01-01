@@ -119,7 +119,7 @@ fun BurstLibrarySection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -398,7 +398,7 @@ fun LibraryItemCard(
     }
 
     val landscapeLayout = useLandscapeLayout || useWatchedEpisodeImage
-    val cardWidth = if (landscapeLayout) 200.dp else 112.dp
+    val cardWidth = if (landscapeLayout) 184.dp else 104.dp
     val imageHeight = if (landscapeLayout) 120.dp else 166.dp
     val titleAreaHeight = titleAreaHeightOverride ?: if (landscapeLayout) 64.dp else 46.dp
     val cardHeight = titleAreaHeightOverride?.let { imageHeight + it } ?: if (landscapeLayout) 182.dp else 214.dp

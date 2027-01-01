@@ -103,8 +103,8 @@ internal fun featureHeroSizing(
             carouselItemSpacing = 0.dp
         )
         else -> FeatureHeroSizing(
-            height = (reference * 0.76f).coerceIn(520.dp, 820.dp).coerceAtMost(maxHeight),
-            logoHeight = 96.dp,
+            height = (reference * 0.52f).coerceIn(380.dp, 560.dp).coerceAtMost(maxHeight),
+            logoHeight = 76.dp,
             logoWidthFraction = 0.82f,
             logoFallbackHeight = 30.dp,
             contentHorizontalPadding = 18.dp,

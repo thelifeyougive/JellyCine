@@ -56,7 +56,7 @@ fun ContinueWatchingSection(
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 12.dp)
         )
 
         when {
@@ -255,8 +255,8 @@ fun ContinueWatchingCard(
 
     Column(
         modifier = focus.container
-            .width(200.dp)
-            .height(180.dp)
+            .width(184.dp)
+            .height(168.dp)
     ) {
         Card(
             modifier = cardModifier
@@ -265,8 +265,8 @@ fun ContinueWatchingCard(
                     scaleX = pressScale
                     scaleY = pressScale
                 }
-                .width(200.dp)
-                .height(120.dp)
+                .width(184.dp)
+                .height(110.dp)
                 .border(
                     width = JellyTokens.GlassStrokeWidth,
                     color = JellyTokens.GlassStroke,
