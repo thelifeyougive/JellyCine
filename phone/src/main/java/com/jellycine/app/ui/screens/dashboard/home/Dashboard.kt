@@ -667,7 +667,7 @@ fun Dashboard(
                 state = lazyColumnState,
                 modifier = Modifier
                     .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
                 // Bottom padding clears the floating nav pill (68dp bar
                 // + margins) and the gesture inset, so the last row is
                 // fully reachable above it.
@@ -764,7 +764,7 @@ fun Dashboard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+                            .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -848,7 +848,7 @@ fun Dashboard(
                         Column(
                             modifier = Modifier
                                 .padding(top = 0.dp)
-                                .offset(y = if (SeerrStudios.isNotEmpty()) 0.dp else (-12).dp)
+                                
                         ) {
                             ContinueWatchingSection(
                                 items = ContinueWatchingItems,
@@ -882,7 +882,7 @@ fun Dashboard(
                         Column(
                             modifier = Modifier
                                 .padding(top = 0.dp)
-                                .offset(y = (-12).dp)
+                                
                         ) {
                             ContinueWatchingSection(
                                 titleRes = Res.string.dashboard_next_up,
@@ -944,7 +944,7 @@ fun Dashboard(
                             )
 
                             if (index < libraries.lastIndex) {
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(0.dp))
                             }
                         }
                     }
@@ -1240,8 +1240,8 @@ private fun QuickFilterPill(
                 indication = null,
                 onClick = onClick
             )
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .height(36.dp)
+            .padding(horizontal = 16.dp, vertical = 0.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
