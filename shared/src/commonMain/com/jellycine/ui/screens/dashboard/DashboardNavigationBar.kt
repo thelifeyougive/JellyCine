@@ -257,6 +257,7 @@ private fun NavigationItem(
         contentAlignment = Alignment.Center
     ) {
         Column(
+            modifier = Modifier.height(42.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -270,22 +271,24 @@ private fun NavigationItem(
                 tint = contentColor,
                 modifier = Modifier.size(22.dp)
             )
-            AnimatedVisibility(
-                visible = isSelected,
-                enter = fadeIn(tween(durationMillis = 180)) +
-                    expandVertically(animationSpec = tween(durationMillis = 220)),
-                exit = fadeOut(tween(durationMillis = 140)) +
-                    shrinkVertically(animationSpec = tween(durationMillis = 180))
-            ) {
+            // Label space always reserved (alpha only) so the icon
+            // baseline is identical for selected/unselected items.
+            val labelAlpha by animateFloatAsState(
+                targetValue = if (isSelected) 1f else 0f,
+                animationSpec = tween(durationMillis = 180),
+                label = "nav_label_alpha"
+            )
+            Box(modifier = Modifier.height(14.dp), contentAlignment = Alignment.Center) {
                 Text(
                     text = title,
                     color = contentColor,
                     fontSize = 10.sp,
+                    lineHeight = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .padding(top = 2.dp)
+                        .alpha(labelAlpha)
                         .widthIn(max = (slotWidth - 8.dp).coerceAtLeast(0.dp))
                 )
             }
