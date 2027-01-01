@@ -33,6 +33,7 @@ import com.jellycine.player.discord.NowPlayingInfo
 import com.jellycine.player.preferences.PlayerPreferences
 import com.jellycine.ui.screens.player.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /**
  * Android player screen: owns playback setup, lifecycle and the ExoPlayer/mpv surface, and
@@ -88,6 +89,39 @@ fun PlayerScreen(
                         .show(WindowInsetsCompat.Type.systemBars())
                 }
             }
+        }
+    }
+    // Re-assert landscape while composed: on device the one-shot
+    // request above visibly starts rotating then something (an
+    // overlapping instance disposing, a context swap, an exit
+    // restore race) resets it back to portrait letterbox. A 400ms
+    // re-assert defeats any such reset within a frame or two, and
+    // SideEffect covers recompositions between ticks. Respect the
+    // user's portrait pin from the settings sheet — never fight it.
+    // Loop is scoped to this composition: cancelled on dispose, and
+    // the DisposableEffect above restores UNSPECIFIED exactly once
+    // when the last player instance leaves.
+    val playerActivity = remember(context) {
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()
+    }
+    SideEffect {
+        val act = playerActivity
+        if (act != null && !platform.isPortraitPinned &&
+            act.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        ) {
+            act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+    }
+    LaunchedEffect(playerActivity, platform) {
+        val act = playerActivity ?: return@LaunchedEffect
+        while (isActive) {
+            if (!platform.isPortraitPinned &&
+                act.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            ) {
+                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            delay(400)
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
