@@ -24,6 +24,9 @@ class AndroidPlayerPlatform(context: Context) : PlayerPlatform {
 
     override val supportsOrientationToggle: Boolean = true
 
+    override val isPortraitPinned: Boolean
+        get() = portraitPinned
+
     override fun enterPlayerMode() {
         val act = activity ?: return
         if (enteredPlayerMode) return
