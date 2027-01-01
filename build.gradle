@@ -11,8 +11,8 @@ plugins {
 }
 
 ext {
-    appVersionCode = 29
-    appVersionName = "2.0.0"
+    appVersionCode = 30
+    appVersionName = "2.0.1"
 }
 
 def libmpvIos = configurations.detachedConfiguration(
