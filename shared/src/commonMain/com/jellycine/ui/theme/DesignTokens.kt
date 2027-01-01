@@ -64,7 +64,7 @@ object JellyTokens {
     val RowSpacing = 32.dp
     val RowSpacingTight = 28.dp
     val ScreenMarginTv = 32.dp
-    val ScreenMarginPhone = 16.dp
+    val ScreenMarginPhone = 20.dp
     val SectionHeaderBottomSpacing = 16.dp
 }
 
