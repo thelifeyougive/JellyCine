@@ -708,7 +708,7 @@ fun Dashboard(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                        .padding(horizontal = 20.dp, vertical = 10.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -912,7 +912,7 @@ fun Dashboard(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                    .padding(horizontal = 20.dp, vertical = 12.dp)
                             ) {
                                 Text(
                                     text = stringResource(R.string.dashboard_failed_load_libraries),
@@ -1168,7 +1168,7 @@ private fun OfflineState(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -1241,7 +1241,7 @@ private fun QuickFilterPill(
                 onClick = onClick
             )
             .height(36.dp)
-            .padding(horizontal = 16.dp, vertical = 0.dp),
+            .padding(horizontal = 20.dp, vertical = 0.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
