@@ -286,7 +286,7 @@ fun Settings(
 
             deviceInfo?.let { deviceInfoRows ->
                 item(key = "device_info", contentType = "settings_group") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         SectionLabel(stringResource(Res.string.settings_device_info))
                         SettingsSection {
                             deviceInfoRows()
@@ -310,7 +310,7 @@ fun Settings(
             }
 
             item(key = "account", contentType = "settings_group") {
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SectionLabel(stringResource(Res.string.settings_account))
                 SettingsSection {
                     SettingsItem(
@@ -375,7 +375,7 @@ private fun LazyListScope.settingsGroup(key: String, title: StringResource, rows
     // detached from its card, and the 10dp label gap stays tighter
     // than the 24dp gap between sections.
     item(key = "settings_group_$key", contentType = "settings_group") {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionLabel(stringResource(title))
             SettingsSection {
                 rows.forEachIndexed { index, row ->
