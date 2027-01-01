@@ -162,6 +162,9 @@ fun ControlsOverlay(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val narrowWidth = maxWidth < 560.dp
+        // Portrait video frame (~200dp tall): compact overlay so
+        // top/centre/bottom rows fit inside the picture.
+        val compactFrame = maxHeight < 300.dp
         // Top / bottom gradient scrims: full width edge-to-edge
         // (including under the landscape cutout), heights capped as a
         // fraction of the frame so in landscape (~360dp tall) they
@@ -202,7 +205,7 @@ fun ControlsOverlay(
                         WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                     )
                 )
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = if (compactFrame) 8.dp else 16.dp)
                 .align(Alignment.TopCenter),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -242,7 +245,7 @@ fun ControlsOverlay(
                         )
                     }
                 }
-                if (volumeLevel != null && onVolumeChange != null) {
+                if (!compactFrame && volumeLevel != null && onVolumeChange != null) {
                     Slider(
                         value = volumeLevel.coerceIn(0f, 1f),
                         onValueChange = { onVolumeChange(it.coerceIn(0f, 1f)) },
@@ -279,7 +282,7 @@ fun ControlsOverlay(
         }
 
         // ---- Right edge: brightness sun + vertical glass slider ----
-        if (!isLocked && brightnessLevel != null && onBrightnessChange != null) {
+        if (!compactFrame && !isLocked && brightnessLevel != null && onBrightnessChange != null) {
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -310,9 +313,9 @@ fun ControlsOverlay(
         // cluster shrinks so it fits instead of clipping at the edges.
         if (!isLocked) {
             val shrinkCentre = narrowWidth && canPlayPreviousEpisode && canPlayNextEpisode
-            val episodeButtonSize = if (shrinkCentre) 44.dp else 54.dp
-            val seekButtonSize = if (shrinkCentre) 48.dp else 56.dp
-            val playButtonSize = if (shrinkCentre) 60.dp else 68.dp
+            val episodeButtonSize = if (compactFrame) 40.dp else if (shrinkCentre) 44.dp else 54.dp
+            val seekButtonSize = if (compactFrame) 44.dp else if (shrinkCentre) 48.dp else 56.dp
+            val playButtonSize = if (compactFrame) 52.dp else if (shrinkCentre) 60.dp else 68.dp
             Row(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -452,7 +455,7 @@ fun ControlsOverlay(
                     // inside the space left by the icon row on narrow
                     // widths instead of being clipped by it.
                     Column(modifier = Modifier.weight(1f)) {
-                        if (!seasonEpisodeLabel.isNullOrBlank()) {
+                        if (!compactFrame && !seasonEpisodeLabel.isNullOrBlank()) {
                             Text(
                                 text = seasonEpisodeLabel,
                                 color = JellyTokens.TextMuted,
@@ -463,7 +466,7 @@ fun ControlsOverlay(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                         }
-                        if (title.isNotBlank()) {
+                        if (!compactFrame && title.isNotBlank()) {
                             Text(
                                 text = title,
                                 color = Color.White,
@@ -473,7 +476,7 @@ fun ControlsOverlay(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        if (hdrBadgeLabel.isNotBlank() || isSpatialAudioEnabled) {
+                        if (!compactFrame && (hdrBadgeLabel.isNotBlank() || isSpatialAudioEnabled)) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -676,7 +679,7 @@ fun ControlsOverlay(
         if (showSettingsSheet && !isLocked) {
             PlayerSheet(
                 onDismiss = { showSettingsSheet = false },
-                sheetMaxHeight = maxHeight * 0.85f
+                sheetMaxHeight = minOf(maxHeight * 0.85f, 420.dp)
             ) {
                 // Cycling aspect stays in the sheet so the new mode is
                 // visible as the row value.
@@ -737,7 +740,7 @@ fun ControlsOverlay(
         if (showChaptersSheet && !isLocked && chapterMarkers.isNotEmpty()) {
             PlayerSheet(
                 onDismiss = { showChaptersSheet = false },
-                sheetMaxHeight = maxHeight * 0.85f
+                sheetMaxHeight = minOf(maxHeight * 0.85f, 420.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -900,6 +903,7 @@ private fun BoxScope.PlayerSheet(
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
+            .widthIn(max = 560.dp)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             // Rotating with the sheet open (Orientation row) moves

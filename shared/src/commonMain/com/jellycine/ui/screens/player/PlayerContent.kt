@@ -375,12 +375,41 @@ fun PlayerContent(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
             .focusable()
     ) {
+        // Constrain video + gestures + overlay to the actual video
+        // frame. In landscape the frame fills the screen; in portrait
+        // it is a centered aspect box (source aspect when known, else
+        // 16:9) on black canvas, so title/seek/controls never span
+        // beyond the picture the way they did full-portrait.
+        val track = playerState.currentVideoTrack
+        val videoAspect = if (track != null && track.width > 0 && track.height > 0) {
+            (track.width.toFloat() / track.height.toFloat()).coerceIn(0.5f, 2.4f)
+        } else {
+            16f / 9f
+        }
+        val frameWidth: Dp
+        val frameHeight: Dp
+        if (maxWidth >= maxHeight) {
+            frameWidth = maxWidth
+            frameHeight = maxHeight
+        } else if (maxWidth / videoAspect <= maxHeight) {
+            frameWidth = maxWidth
+            frameHeight = maxWidth / videoAspect
+        } else {
+            frameHeight = maxHeight
+            frameWidth = maxHeight * videoAspect
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(frameWidth, frameHeight)
+                .clip(RoundedCornerShape(0.dp))
+        ) {
         videoSurface(Modifier.fillMaxSize())
 
         PlayerGestureSurface(
@@ -499,6 +528,8 @@ fun PlayerContent(
                 null
             }
         )
+
+        } // end video frame box
 
         playerState.error?.let { message ->
             Box(
