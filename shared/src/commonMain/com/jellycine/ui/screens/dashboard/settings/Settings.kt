@@ -118,7 +118,7 @@ fun Settings(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 20.dp),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(24.dp),
             // innerPadding already includes the navigation-bar
