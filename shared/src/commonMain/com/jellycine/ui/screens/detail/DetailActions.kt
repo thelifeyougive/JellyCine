@@ -36,7 +36,8 @@ internal fun ActionSection(
                 )
             )
             .padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         if (playButtonText != null) {
             Box(

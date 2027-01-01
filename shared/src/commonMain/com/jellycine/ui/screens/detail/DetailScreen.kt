@@ -549,7 +549,7 @@ internal fun detailScreenLayoutSpec(
     screenWidthDp: Dp,
     screenHeightDp: Dp
 ): DetailScreenLayoutSpec {
-    val horizontalPadding = if (isWidescreenLayout) 30.dp else 14.dp
+    val horizontalPadding = if (isWidescreenLayout) 30.dp else 20.dp
 
     return DetailScreenLayoutSpec(
         heroHeight = 330.dp,

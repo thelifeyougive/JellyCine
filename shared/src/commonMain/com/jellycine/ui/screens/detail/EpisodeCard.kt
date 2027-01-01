@@ -74,7 +74,8 @@ fun EpisodeCard(
                     shape = JellyShapes.LandscapeCard
                 )
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             // Episode thumbnail
             Box(
@@ -274,7 +275,8 @@ fun EpisodeCardSkeleton(
                     shape = JellyShapes.LandscapeCard
                 )
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             // Thumbnail skeleton using polished ShimmerEffect
             ShimmerEffect(
